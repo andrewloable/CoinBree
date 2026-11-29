@@ -1,0 +1,113 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../entry/entry_sheet.dart';
+import '../home/home_screen.dart';
+import '../settings/settings_screen.dart';
+import '../transactions/transactions_screen.dart';
+
+/// Below this width the destinations sit in a bottom bar, above it in a rail.
+const railWidth = 600.0;
+
+const _destinations = [
+  (label: 'Home', icon: Icons.home_outlined),
+  (label: 'Transactions', icon: Icons.receipt_long_outlined),
+  (label: 'Settings', icon: Icons.settings_outlined),
+];
+
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _NewEntryIntent extends Intent {
+  const _NewEntryIntent();
+}
+
+class _AppShellState extends State<AppShell> {
+  var _index = 0;
+  var _entryOpen = false;
+
+  Future<void> _newEntry(BuildContext context) async {
+    if (_entryOpen) return;
+    _entryOpen = true;
+    try {
+      await showEntrySheet(context);
+    } finally {
+      _entryOpen = false;
+    }
+  }
+
+  void _go(int i) => setState(() => _index = i);
+
+  @override
+  Widget build(BuildContext context) {
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
+    // Ctrl+N, or Cmd+N on macOS, opens the entry sheet. Keys pressed inside
+    // an open sheet or dialog never reach these shortcuts.
+    return Shortcuts(
+      shortcuts: {
+        SingleActivator(LogicalKeyboardKey.keyN, meta: mac, control: !mac):
+            const _NewEntryIntent(),
+      },
+      child: Actions(
+        actions: {
+          _NewEntryIntent: CallbackAction<_NewEntryIntent>(
+            onInvoke: (_) => _newEntry(context),
+          ),
+        },
+        child: Focus(autofocus: true, child: _layout(context)),
+      ),
+    );
+  }
+
+  Widget _layout(BuildContext context) {
+    final body = IndexedStack(
+      index: _index,
+      children: const [HomeScreen(), TransactionsScreen(), SettingsScreen()],
+    );
+    final add = FloatingActionButton(
+      tooltip: 'Add',
+      onPressed: () => _newEntry(context),
+      child: const Icon(Icons.add),
+    );
+    if (MediaQuery.sizeOf(context).width < railWidth) {
+      return Scaffold(
+        body: body,
+        floatingActionButton: add,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _go,
+          destinations: [
+            for (final d in _destinations)
+              NavigationDestination(icon: Icon(d.icon), label: d.label),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      floatingActionButton: add,
+      body: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: _index,
+            onDestinationSelected: _go,
+            labelType: NavigationRailLabelType.all,
+            destinations: [
+              for (final d in _destinations)
+                NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  label: Text(d.label),
+                ),
+            ],
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+}

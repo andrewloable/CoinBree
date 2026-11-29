@@ -1,0 +1,10 @@
+# Files under lib/ that the coverage gate (tool/coverage_gate.dart) skips.
+# One per line: <path relative to the repository root> # <reason, 10+ characters>.
+# Keep this list short: every entry is code that no test proves.
+lib/main.dart # entry point only: runApp cannot run under flutter test
+lib/sync/p2p_port.dart # an interface only: no executable lines, so it never appears in lcov
+lib/sync/pear_p2p_port.dart # delegates to a real worklet: proven by the device runs, not by unit tests
+lib/data/tables.dart # table definitions read only by the drift code generator: these getters never run
+lib/security/secret_store.dart # an interface and constants only: no executable lines, so it never appears in lcov
+lib/data/starter_categories.dart # a constant list only: no executable lines, so it never appears in lcov
+lib/version.dart # a constant only: no executable lines, so it never appears in lcov

@@ -1,0 +1,142 @@
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/settings_store.dart';
+import '../../security/backup_exclusion.dart';
+import '../../version.dart';
+import '../app_scope.dart';
+import 'accounts_screen.dart';
+import 'categories_screen.dart';
+import 'import_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  static Widget _heading(BuildContext context, String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+  );
+
+  static void _push(BuildContext context, Widget page) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppScope.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 88),
+        children: [
+          _heading(context, 'Your data'),
+          ListTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('Accounts'),
+            onTap: () => _push(context, const AccountsScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.label_outline),
+            title: const Text('Categories'),
+            onTap: () => _push(context, const CategoriesScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.download_outlined),
+            title: const Text('Import from PocketMoney'),
+            onTap: () => _push(context, const ImportScreen()),
+          ),
+          _heading(context, 'Appearance'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: StreamBuilder(
+              stream: s.settings.watchTheme(),
+              builder: (context, snap) => SegmentedButton<AppTheme>(
+                segments: const [
+                  ButtonSegment(value: AppTheme.system, label: Text('System')),
+                  ButtonSegment(value: AppTheme.light, label: Text('Light')),
+                  ButtonSegment(value: AppTheme.dark, label: Text('Dark')),
+                ],
+                selected: {snap.data ?? AppTheme.system},
+                onSelectionChanged: (t) => s.settings.setTheme(t.single),
+              ),
+            ),
+          ),
+          _heading(context, 'Privacy'),
+          const ListTile(
+            leading: Icon(Icons.lock_outline),
+            title: Text('Stored encrypted on this device'),
+            subtitle: Text(
+              "The database is encrypted with a key kept in this device's "
+              'secure storage.',
+            ),
+          ),
+          _BackupTile(folder: s.folder),
+          _heading(context, 'About'),
+          const ListTile(
+            title: Text(
+              'CoinBree collects nothing. No analytics, no ads, no server.',
+            ),
+            subtitle: Text('Version $appVersion'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What is true about device backups here. On iOS the system is asked.
+class _BackupTile extends StatelessWidget {
+  const _BackupTile({required this.folder});
+  final String folder;
+
+  Future<bool> _excluded() async {
+    try {
+      return await isExcludedFromBackup(folder) ?? false;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const title = Text('Kept out of device backups');
+    const icon = Icon(Icons.backup_outlined);
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return const ListTile(
+          leading: icon,
+          title: title,
+          subtitle: Text(
+            "CoinBree's data is left out of Google backups and device "
+            'transfers.',
+          ),
+        );
+      case TargetPlatform.iOS:
+        return FutureBuilder(
+          future: _excluded(),
+          builder: (context, snap) {
+            if (!snap.hasData) {
+              return const ListTile(leading: icon, title: title);
+            }
+            return ListTile(
+              leading: icon,
+              title: title,
+              subtitle: snap.data!
+                  ? const Text(
+                      "CoinBree's data is left out of iCloud and computer "
+                      'backups.',
+                    )
+                  : Text(
+                      "Warning: this device may include CoinBree's data in "
+                      'backups.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+            );
+          },
+        );
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+}

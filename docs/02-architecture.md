@@ -141,9 +141,17 @@ and merge them into their own SQLite database. The UI only ever reads SQLite.
 - Normally passed between devices by QR code (see "Linking devices by QR code"). As text it is
   26 Crockford Base32 characters plus 2 check characters, in 7 groups of 4. Crockford Base32 has
   no I, L, O or U, so it survives being read aloud or typed.
-- The check characters are the first 10 bits of the SHA-256 of the key. A mistyped key is
+- The 16 bytes are written as 26 characters of 5 bits each, most significant bit first, with
+  two zero bits of padding at the end. The alphabet is `0123456789ABCDEFGHJKMNPQRSTVWXYZ`.
+- The check characters are a weighted sum, not a hash: each of the 26 characters is multiplied
+  by its position (1 to 26), the products are added, and the remainder after dividing by 1021
+  is written as two characters. This rejects **every** single wrong character and every swap
+  of two neighbouring characters of the key, which a hash cannot promise. A mistyped key is
   rejected on entry. Without this, a typo would silently join an empty room and look like "sync
   is not working".
+- On entry the text is upper-cased, hyphens and spaces are ignored, and I and L are read as 1
+  and O as 0. Any other character, a wrong length, a wrong check or non-zero padding is
+  rejected.
 - Stored in the platform's secure storage. Never logged, never written to SQLite, never included
   in an export.
 
@@ -212,7 +220,9 @@ as a desktop. It reuses the handshake above with a throwaway key:
 2. A linked device scans the QR code and joins the same topic as a dialler only
    (`announce: false`), because it already has its sync topic joined. Whether this pairing of
    one announcing and one dial-only side connects reliably: **Verify in Phase 0.**
-3. The two run the proof handshake, using the link code in place of the sync key.
+3. The two run the proof handshake, using the link code in place of the sync key. A connection
+   from the public key in the QR code is handled by the link flow whichever topic it arrives
+   under, and is never given to the sync handshake, which would refuse it.
 4. The linked device sends the sync key over that connection, **only if the connection's
    `remotePublicKey` equals the public key in the QR code**. Someone who photographed the screen
    knows the link code but cannot be that public key, so the sync key never reaches them.
@@ -286,7 +296,7 @@ The JSON inside:
 
 ```json
 { "v": 1, "ops": [
-  { "table": "txn", "id": "0193...", "hlc": 1764316800000123, "by": "<device id>",
+  { "table": "txn", "id": "0193...", "hlc": 1795852800000123, "by": "<device id>",
     "row": { "kind": "expense", "amount_minor": 25000, "name": "Groceries",
              "account_id": "...", "category_id": null, "date": "2026-11-28" } }
 ] }
@@ -308,8 +318,17 @@ goes backwards and never repeats on one device.
 
 The merge rule is one comparison:
 
-> Apply an incoming operation only if its (`hlc`, `by`) is greater than the (`hlc`, `hlc_by`)
-> of the row already stored. Otherwise ignore it.
+> Apply an incoming operation only if its (`hlc`, `by`, content) is greater than the (`hlc`,
+> `hlc_by`, content) of the row already stored. Otherwise ignore it.
+
+The three parts are compared in that order. Content is the row written as JSON with its keys
+in alphabetical order, compared as text. It only matters when `hlc` and `by` are both equal,
+which happens when two devices build the same row independently, for example by importing the
+same PocketMoney file while holding different categories. Without it neither version would
+win and the two devices would never agree.
+
+`by` is empty for a change made on a device that is not linked yet, and for the starter
+categories, which also carry `hlc` 0 so that any real edit replaces them.
 
 Because this rule gives the same result in any order and applying an operation twice changes
 nothing, every device ends up with the same rows no matter which logs arrive first. There is
@@ -559,9 +578,9 @@ variable and is skipped when that is not set.
 
 | Layer | How |
 |---|---|
-| Merge rule | Unit tests in plain Dart. The key test generates random operations, applies them to several replicas in different orders with duplicates, and asserts every replica ends with identical rows. |
+| Merge rule | Unit tests in plain Dart. The key test generates random operations, including ones that share an `hlc` and `by` but differ in content, applies them to several replicas in different orders with duplicates, and asserts every replica ends with identical rows. |
 | Money | Unit tests for parsing and formatting amounts in minor units, including currencies with 0 and 3 decimal places. |
-| Sync key | Unit tests for encode, decode and check characters, including every single-character typo of one key. |
+| Sync key | Unit tests for encode, decode and check characters, including every single-character typo and every swap of two neighbouring characters, for several keys. |
 | Peer handshake and replication | Tests against `flutter_pear_test`, flutter_pear's in-memory fake swarm. Every test uses its own log name and its own storage folder: logs persist between runs, and two nodes cannot share one storage. |
 | Entry sheet | Widget tests: tapping a known name fills its last category, account and direction and saves nothing; Save records it; a new name saves with no category; undo removes it. |
 | Name suggestions | Unit tests for ordering by use and recency, and for what a name remembers. |

@@ -86,8 +86,9 @@ positions, attachments, tax fields, reports, saved filters, and every table not 
   deleted. This lets PocketMoney and CoinBree run side by side while moving over.
 - **The later change wins, as in sync.** A row edited in CoinBree after it was last changed in
   PocketMoney keeps the CoinBree edit.
-- **Importing on two devices is safe** for the same reason: both produce identical rows, and
-  sync treats them as one.
+- **Importing on two devices is safe.** Both normally produce identical rows, and sync treats
+  them as one. Where they differ, because one device already had a category of the same name
+  and the other did not, the merge rule's content comparison picks the same version on both.
 - **One database transaction.** The import either finishes completely or changes nothing.
 - **The file is checked first.** If a table or column the importer needs is missing, it stops
   with a clear message before changing anything.

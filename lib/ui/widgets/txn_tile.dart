@@ -1,0 +1,40 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/money.dart';
+import '../../data/txn_queries.dart';
+
+/// One transaction row, used by Home and Transactions.
+class TxnTile extends StatelessWidget {
+  const TxnTile(this.item, {super.key, this.onTap});
+
+  final TxnItem item;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = item.row;
+    final faint = Theme.of(context).colorScheme.onSurfaceVariant;
+    final String second;
+    final String amount;
+    if (r.kind == 'transfer') {
+      second = '${item.accountName} → ${item.toAccountName ?? ''}';
+      final left = formatAmount(r.amountMinor, item.currency);
+      final to = item.toCurrency;
+      amount = to != null && to != item.currency && r.toAmountMinor != null
+          ? '$left → ${formatAmount(r.toAmountMinor!, to)}'
+          : left;
+    } else {
+      second = '${item.categoryName ?? 'No category'} · ${item.accountName}';
+      final sign = r.kind == 'expense' ? '-' : '+';
+      amount = '$sign${formatAmount(r.amountMinor, item.currency)}';
+    }
+    return ListTile(
+      onTap: onTap,
+      title: r.name.isEmpty
+          ? Text('No name', style: TextStyle(color: faint))
+          : Text(r.name),
+      subtitle: Text(second),
+      trailing: Text(amount),
+    );
+  }
+}

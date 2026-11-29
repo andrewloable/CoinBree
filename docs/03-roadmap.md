@@ -111,6 +111,9 @@ Exit checks:
       does not stall the other logs.
 - [ ] Answered: is flutter_pear's storage folder left out of an iOS device backup?
 - [ ] Answered: do two devices on one Wi-Fi sync with no internet at all?
+- [ ] Answered: on a Mac, where the sandbox is off and flutter_pear keeps its storage in a
+      folder shared by every app that uses it, can CoinBree run while another flutter_pear app
+      is running, and do the two leave each other's logs alone?
 - [ ] Answered: how long after backgrounding does sync stop on Android and on iOS?
 
 If a check fails, the architecture document is corrected before moving on.
@@ -183,7 +186,8 @@ desktop home base (hide to tray or menu bar on close).
 Exit checks, merging and safety:
 
 - [ ] The convergence test passes: random operations applied to several replicas in different
-      orders, with duplicates, give identical rows.
+      orders, with duplicates, give identical rows. It includes operations that share an `hlc`
+      and `by` but differ in content.
 - [ ] A device that answers "No, this is my first" has no key, starts no P2P runtime and makes
       no network connection until "Add a device" is chosen.
 - [ ] There is no way in the UI to create a second, separate key on a device that could have
@@ -214,7 +218,8 @@ Exit checks, linking:
 - [ ] A link code cannot be used twice, and stops working after two minutes.
 - [ ] A device that knows the link code but has a different public key from the one in the QR
       code is not sent the sync key (tested against the fake swarm).
-- [ ] Every single-character typo of a typed sync key is rejected on entry.
+- [ ] Every single-character typo of a typed sync key is rejected on entry, and so is every
+      swap of two neighbouring characters of the key.
 
 Exit checks, syncing:
 
@@ -414,6 +419,10 @@ Settled by the owner:
 | Platforms in the MVP | Android, iPhone and iPad, Mac. Windows and Linux come in version 1 (Phase 7). |
 | How the work is done | Test first, 100% line coverage of non-UI code, a review task behind every task. |
 | When the MVP is done | Phase 4 passed, then two weeks of daily use beside PocketMoney with matching balances and nothing lost or duplicated. |
+| Sync key check characters | A weighted sum modulo 1021, not a hash. A hash lets about one typo in 1,024 through; the weighted sum rejects every single wrong character. Decided 2026-11-29. |
+| Merge rule ties | When `hlc` and `by` are equal, the row's content decides. This closes the case of one PocketMoney file imported on two devices with different categories. Decided 2026-11-29. |
+| Secure storage on macOS | The login keychain (`usesDataProtectionKeychain: false`), kept on this device and not synchronised. The data protection keychain needs a signing team in every build, development builds included (the Phase 0 spike got error -34018 without one). Decided 2026-11-29. |
+| Order of Phases 0 to 2 | Phases 1 and 2 go ahead while the Phase 0 and Phase 1 device checks wait for the owner. Those two exits gate Phase 3 (sync) instead. Decided 2026-11-29. |
 
 Nothing is open. The plan is locked for MVP 1. New questions raised by Phase 0 are added here.
 

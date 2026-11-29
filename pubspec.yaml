@@ -30,22 +30,47 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  material_ui: ^1.1.0
-
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  material_ui: 1.11.1
+  crypto: 3.0.8
+  intl: 0.20.3
+  drift: 2.35.4
+  path: 1.9.1
+  file_selector: 1.1.0
+  path_provider: 2.1.6
+  qr_flutter: 4.1.0
+  camera: 0.12.2
+  zxing2: 0.2.4
+  sqlite3: 3.9.1
+  sodium: 4.1.5
+  local_auth: 3.0.2
+  flutter_secure_storage: 11.2.0
+  # Pinned exactly: flutter_pear is pre-1.0, so any release may break the API.
+  flutter_pear: 0.4.14
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
+  # Pinned exactly: pre-1.0, released in step with flutter_pear.
+  flutter_pear_test: 0.4.14
+  drift_dev: 2.35.3
+  build_runner: 2.17.1
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^6.0.0
+  flutter_lints: 6.0.0
+
+# sqlite3 bundles SQLite3MultipleCiphers instead of plain SQLite, so the
+# database file is encrypted. The binary is fetched at build time and
+# checked against a hash pinned by the sqlite3 package.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

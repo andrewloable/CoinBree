@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>CoinBree uses the camera to scan the QR code that links your devices.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CoinBree uses Face ID to unlock the app.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>CoinBree uses your local network to sync directly with your other devices.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
