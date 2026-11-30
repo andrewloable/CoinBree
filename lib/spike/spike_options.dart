@@ -18,6 +18,8 @@ const _defines = {
   'SPIKE_TIMED': String.fromEnvironment('SPIKE_TIMED'),
   'SPIKE_BENCH': String.fromEnvironment('SPIKE_BENCH'),
   'SPIKE_SKIP_UNLOCK': String.fromEnvironment('SPIKE_SKIP_UNLOCK'),
+  'SPIKE_SCAN': String.fromEnvironment('SPIKE_SCAN'),
+  'SPIKE_REJOIN': String.fromEnvironment('SPIKE_REJOIN'),
 };
 
 var _file = <String, String>{};

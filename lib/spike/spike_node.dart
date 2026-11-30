@@ -127,14 +127,37 @@ class SpikeNode extends ChangeNotifier {
     await l.open();
     logs = l;
     bench = SpikeBench(l, log);
+    await _joinSwarm(p, k);
+    log('joined');
+  }
+
+  Future<void> _joinSwarm(P2pPort p, SyncKey k) async {
     final s = await p.join(PearKey(deriveTopic(k.bytes)));
     swarm = s;
-    log('joined');
+    var wasSuspended = false;
     s.state.listen((st) {
       final why = st.error == null ? '' : ': ${st.error!.message}';
       log('swarm ${st.state.name}$why');
+      final suspended = st.state == PearSwarmState.suspended;
+      // SPIKE_REJOIN=true leaves the topic and joins it again once the
+      // swarm comes back from a suspension.
+      if (wasSuspended && !suspended && spikeFlag('SPIKE_REJOIN')) {
+        unawaited(rejoin());
+      }
+      wasSuspended = suspended;
     });
     s.connections.listen((c) => unawaited(_onConnection(c, k)));
+  }
+
+  /// Leaves the topic and joins it again, keeping the logs.
+  Future<void> rejoin() async {
+    final s = swarm, k = key, p = port;
+    if (s == null || k == null || p == null) return;
+    log('resumed');
+    swarm = null;
+    await s.leave();
+    await _joinSwarm(p, k);
+    log('rejoined');
   }
 
   Future<void> _onConnection(PearConnection c, SyncKey k) async {

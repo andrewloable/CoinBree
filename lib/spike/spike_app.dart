@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../sync/qr_payload.dart';
 import 'spike_logs.dart';
@@ -42,8 +43,14 @@ class _SpikeScreenState extends State<SpikeScreen> {
       // SPIKE_LINK instead checks the QR codes and lets a link code expire.
       // SPIKE_SHOWLINK shows a link code on screen at once.
       if (spikeFlag('SPIKE_SHOWLINK')) {
-        node.link.showLinkCode().then((code) {
-          if (code != null && mounted) _showQr('Link code', code);
+        node.link.showLinkCode().then((code) async {
+          if (code == null) return;
+          // Saved for a run that hands the code to a phone without a camera
+          // (SPIKE_SCAN); the file stays in the spike's own folder.
+          final dir = await getApplicationSupportDirectory();
+          File('${dir.path}/coinbree-spike/link_code.txt')
+              .writeAsStringSync(code);
+          if (mounted) _showQr('Link code', code);
         });
         return;
       }
@@ -66,6 +73,9 @@ class _SpikeScreenState extends State<SpikeScreen> {
           for (var i = 0; i < spikeInt('SPIKE_WRITES'); i++) {
             await node.writeEntry();
           }
+          // SPIKE_SCAN=<code> acts as if that code had been scanned.
+          final scan = spikeOpt('SPIKE_SCAN');
+          if (scan.isNotEmpty) await node.link.onScanned(scan);
           // SPIKE_EVERY=<s> with SPIKE_COUNT=<n> writes one entry every s
           // seconds, n times.
           final every = spikeInt('SPIKE_EVERY');

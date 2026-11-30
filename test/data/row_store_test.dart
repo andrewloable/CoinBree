@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:coinbree/data/app_database.dart';
 import 'package:coinbree/data/row_store.dart';
 import 'package:coinbree/sync/hlc.dart';
 import 'package:coinbree/sync/op.dart';
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,8 +31,19 @@ void main() {
   late RowStore store;
   var now = 1000;
 
-  RowStore newStore(AppDatabase d, {String author = ''}) =>
-      RowStore(d, clock, author: () => author);
+  RowStore newStore(AppDatabase d, {String? deviceId}) =>
+      RowStore(d, clock)..deviceId = deviceId;
+
+  Future<List<List<Op>>> outbox(AppDatabase d) async => [
+    for (final r in await (d.select(
+      d.outbox,
+    )..orderBy([(o) => OrderingTerm(expression: o.seq)])).get())
+      [for (final j in jsonDecode(r.ops) as List<dynamic>) Op.fromJson(j)!],
+  ];
+
+  List<Op> newTxns(int n, {int hlc = 5}) => [
+    for (var i = 0; i < n; i++) txnOp('n$i', hlc),
+  ];
 
   setUp(() {
     now = 1000;
@@ -143,7 +157,7 @@ void main() {
   });
 
   test('writeLocal stamps hlc and author', () async {
-    final s = newStore(db, author: 'dev1');
+    final s = newStore(db, deviceId: 'dev1');
     final ops = await s.writeLocal([
       LocalChange(table: 'txn', id: 't1', row: txnRow()),
     ]);
@@ -241,5 +255,207 @@ void main() {
       (real.applied, real.ignored, real.invalid),
     );
     expect((real.applied, real.ignored, real.invalid), (3, 2, 1));
+  });
+
+  group('outbox', () {
+    test('an unlinked device writes no outbox row', () async {
+      final ops = await store.writeLocal([
+        LocalChange(table: 'txn', id: 't1', row: txnRow()),
+      ]);
+      expect(await outbox(db), isEmpty);
+      expect(ops.single.by, '');
+    });
+
+    test(
+      'a linked device writes the row and the outbox row together',
+      () async {
+        final s = newStore(db, deviceId: 'dev1');
+        final ops = await s.writeLocal([
+          LocalChange(table: 'txn', id: 't1', row: txnRow()),
+        ]);
+        final rows = await outbox(db);
+        expect(rows, hasLength(1));
+        expect(rows.single.map((o) => o.content), ops.map((o) => o.content));
+        expect(rows.single.single.by, 'dev1');
+        expect(await s.outboxCount(), 1);
+      },
+    );
+
+    test('one user action is one outbox row', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await s.writeLocal([
+        for (final id in ['a', 'b', 'c'])
+          LocalChange(table: 'txn', id: id, row: txnRow()),
+      ]);
+      final rows = await outbox(db);
+      expect(rows, hasLength(1));
+      expect(rows.single, hasLength(3));
+    });
+
+    test('a rejected local write adds no outbox row', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await expectLater(
+        s.writeLocal([
+          LocalChange(table: 'txn', id: 't1', row: txnRow(amount: -1)),
+        ]),
+        throwsArgumentError,
+      );
+      expect(await outbox(db), isEmpty);
+    });
+
+    test('the row and the outbox row are one transaction', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await db.customStatement(
+        'CREATE TRIGGER no_outbox BEFORE INSERT ON outbox '
+        "BEGIN SELECT RAISE(ABORT, 'no outbox'); END",
+      );
+      await expectLater(
+        s.writeLocal([LocalChange(table: 'txn', id: 't1', row: txnRow())]),
+        throwsA(anything),
+      );
+      expect(await s.read('txn', 't1'), isNull);
+    });
+
+    test('remote operations are not published', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await s.applyOps([txnOp('t1', 10, by: 'other')]);
+      expect(await outbox(db), isEmpty);
+    });
+
+    test('published operations are batched by 500', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await s.applyOps(newTxns(1201), publish: true);
+      expect([for (final r in await outbox(db)) r.length], [500, 500, 201]);
+    });
+
+    test('only applied operations are published', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await s.applyOps([txnOp('t1', 10)]);
+      await s.applyOps([
+        txnOp('t1', 9),
+        txnOp('t2', 1, row: txnRow(amount: -1)),
+        txnOp('t3', 1),
+      ], publish: true);
+      final rows = await outbox(db);
+      expect(rows, hasLength(1));
+      expect(rows.single.single.id, 't3');
+    });
+
+    test(
+      'publish on an unlinked device writes nothing to the outbox',
+      () async {
+        await store.applyOps(newTxns(3), publish: true);
+        expect(await outbox(db), isEmpty);
+      },
+    );
+
+    test('a dry run publishes nothing', () async {
+      final s = newStore(db, deviceId: 'dev1');
+      await s.applyOps(newTxns(3), publish: true, dryRun: true);
+      expect(await outbox(db), isEmpty);
+    });
+  });
+
+  group('allOps', () {
+    final rows = [
+      Op(table: 'txn', id: 't2', hlc: 30, by: 'b', row: txnRow()),
+      Op(
+        table: 'txn',
+        id: 't1',
+        hlc: 0,
+        by: '',
+        row: txnRow(name: 'Zero'),
+      ),
+      Op(
+        table: 'category',
+        id: 'c1',
+        hlc: 20,
+        by: 'a',
+        row: categoryRow(),
+        deleted: true,
+      ),
+      Op(table: 'device', id: 'd1', hlc: 40, by: 'd', row: deviceRow()),
+      Op(table: 'account', id: 'a1', hlc: 10, by: 'a', row: accountRow()),
+    ];
+
+    test('lists every row with its stored version', () async {
+      await store.applyOps(rows);
+      final all = await store.allOps();
+      expect(
+        [for (final o in all) '${o.table}/${o.id}'],
+        ['account/a1', 'category/c1', 'device/d1', 'txn/t1', 'txn/t2'],
+      );
+      final byKey = {for (final o in rows) '${o.table}/${o.id}': o};
+      for (final o in all) {
+        final want = byKey['${o.table}/${o.id}']!;
+        expect(
+          (o.hlc, o.by, o.deleted, o.content),
+          (want.hlc, want.by, want.deleted, want.content),
+        );
+      }
+    });
+
+    test('round trips', () async {
+      await store.applyOps(rows);
+      final db2 = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db2.close);
+      final s2 = newStore(db2);
+      await s2.applyOps(await store.allOps());
+      String dump(List<Op> ops) =>
+          [for (final o in ops) '${o.table}${o.id}${o.hlc}${o.by}${o.content}']
+              .join('|');
+      expect(dump(await s2.allOps()), dump(await store.allOps()));
+      final before = dump(await store.allOps());
+      final again = await store.applyOps(await store.allOps());
+      expect(again.applied, 0);
+      expect(dump(await store.allOps()), before);
+    });
+  });
+
+  group('applyRemote', () {
+    Future<int?> cursor(String device) async => (await (db.select(
+      db.syncCursors,
+    )..where((c) => c.deviceId.equals(device))).getSingleOrNull())?.applied;
+
+    test('stores rows and cursor together', () async {
+      final s = newStore(db, deviceId: 'me');
+      final r = await s.applyRemote(
+        deviceId: 'peer',
+        applied: 3,
+        ops: [txnOp('t1', 10, by: 'peer')],
+      );
+      expect(r.applied, 1);
+      expect(await s.read('txn', 't1'), isNotNull);
+      expect(await cursor('peer'), 3);
+      expect(await s.outboxCount(), 0);
+    });
+
+    test('keeps last_seen and moves the cursor', () async {
+      await db
+          .into(db.syncCursors)
+          .insert(SyncCursorRow(deviceId: 'peer', applied: 1, lastSeen: 77));
+      await store.applyRemote(deviceId: 'peer', applied: 4, ops: []);
+      final row = await (db.select(
+        db.syncCursors,
+      )..where((c) => c.deviceId.equals('peer'))).getSingle();
+      expect((row.applied, row.lastSeen), (4, 77));
+    });
+
+    test('a failure stores neither', () async {
+      await db.customStatement(
+        "CREATE TRIGGER boom BEFORE INSERT ON txn WHEN NEW.id = 'boom' "
+        "BEGIN SELECT RAISE(ABORT, 'boom'); END",
+      );
+      await expectLater(
+        store.applyRemote(
+          deviceId: 'peer',
+          applied: 2,
+          ops: [txnOp('t1', 1), txnOp('boom', 1)],
+        ),
+        throwsA(anything),
+      );
+      expect(await store.read('txn', 't1'), isNull);
+      expect(await cursor('peer'), isNull);
+    });
   });
 }

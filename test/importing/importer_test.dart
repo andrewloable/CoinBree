@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:coinbree/data/account_repository.dart';
@@ -331,5 +332,37 @@ void main() {
     await e.store.applyOps(fromD);
     await d.store.applyOps(fromE);
     expect(await d.dump(), await e.dump());
+  });
+
+  void sixHundred() {
+    final f = PmdbFixture(path);
+    f.addCurrency(id: 'c', code: 'PHP');
+    f.addAccount(id: 'a', currency: 'c');
+    for (var i = 0; i < 600; i++) {
+      f.addTransaction(id: 't$i', sqlId: i, account: 'a');
+      f.addSplit(id: 's$i', sqlId: i, transaction: 't$i', amount: '-1');
+    }
+    f.close();
+  }
+
+  Future<List<int>> outboxSizes() async => [
+    for (final r in await d.db.select(d.db.outbox).get())
+      (jsonDecode(r.ops) as List<dynamic>).length,
+  ];
+
+  test('an import on a linked device is published in batches', () async {
+    sixHundred();
+    d.store.deviceId = 'dev1';
+    final s = await d.importer.run(path);
+    final sizes = await outboxSizes();
+    expect(sizes.fold<int>(0, (a, b) => a + b), s.willChange);
+    expect(sizes.every((n) => n <= 500), isTrue);
+    expect(sizes.length, greaterThan(1));
+  });
+
+  test('an import on an unlinked device publishes nothing', () async {
+    sixHundred();
+    await d.importer.run(path);
+    expect(await outboxSizes(), isEmpty);
   });
 }

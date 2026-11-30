@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:coinbree/data/account_repository.dart';
 import 'package:coinbree/data/app_database.dart';
+import 'package:coinbree/data/money.dart';
 import 'package:coinbree/data/row_store.dart';
 import 'package:coinbree/importing/importer.dart';
 import 'package:coinbree/importing/pmdb_mapper.dart';
@@ -57,6 +59,55 @@ void main() {
     },
     skip: path == null
         ? 'set COINBREE_PMDB to run this against a real library'
+        : false,
+  );
+
+  // PocketMoney's own JSON export of the same library, when
+  // COINBREE_PM_EXPORT names it: each account's balance is the sum of its
+  // listed amounts, worked out apart from the importer's mapping.
+  final export = Platform.environment['COINBREE_PM_EXPORT'];
+  test(
+    "a real library's balances equal PocketMoney's export",
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final store = RowStore(
+        db,
+        HlcClock(nowMs: () => DateTime.now().millisecondsSinceEpoch),
+      );
+      await Importer(db, store).run(path!);
+      final accounts = {
+        for (final a in await AccountRepository(db, store).watchAll().first)
+          a.name: a,
+      };
+      final listed =
+          (jsonDecode(File(export!).readAsStringSync())
+                  as Map<String, dynamic>)['accounts']
+              as List<dynamic>;
+      var equal = 0, differ = 0, missing = 0;
+      for (final e in listed.cast<Map<String, dynamic>>()) {
+        final a = accounts[e['name']];
+        if (a == null) {
+          missing++;
+          continue;
+        }
+        var sum = 0;
+        for (final t
+            in (e['transactions'] as List<dynamic>)
+                .cast<Map<String, dynamic>>()) {
+          sum += parseSignedDecimal(
+            t['Amount'] as String,
+            decimalsFor(a.currency),
+          )!.minor;
+        }
+        a.balanceMinor == sum ? equal++ : differ++;
+      }
+      // ignore: avoid_print
+      print('accounts equal: $equal, differ: $differ, missing: $missing');
+      expect((differ, missing), (0, 0));
+    },
+    skip: path == null || export == null
+        ? 'set COINBREE_PMDB and COINBREE_PM_EXPORT to compare balances'
         : false,
   );
 }

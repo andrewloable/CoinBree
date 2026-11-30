@@ -86,10 +86,11 @@ final class Importer {
     final txns = mapTransfers(pieces.pieces);
     final mapped = [...basics.ops, ...txns.ops];
     final deletions = await _deletions(data, {for (final o in mapped) o.id});
-    final result = await store.applyOps([
-      ...mapped,
-      ...deletions,
-    ], dryRun: dryRun);
+    final result = await store.applyOps(
+      [...mapped, ...deletions],
+      dryRun: dryRun,
+      publish: true,
+    );
     final dates = [for (final o in txns.ops) o.row['date'] as String]..sort();
     return ImportSummary(
       accounts: basics.accounts,

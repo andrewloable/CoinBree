@@ -4,7 +4,6 @@
 import 'package:coinbree/main.dart' as app;
 import 'package:coinbree/ui/start_failure_screen.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,8 +12,18 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('Phase 1 on this device', (tester) async {
+    // An accessibility client on the Mac can turn semantics on part way
+    // through, which the end-of-test check reports as a leaked handle.
+    tester.platformDispatcher.semanticsEnabledTestValue = false;
+    addTearDown(tester.platformDispatcher.clearSemanticsEnabledTestValue);
+    debugPrint('STEP calling main');
     await app.main();
-    await tester.pumpAndSettle(const Duration(seconds: 1));
+    debugPrint('STEP main returned');
+    // Start-up opens the keychain and the database: wait for the first screen.
+    for (var i = 0; i < 40 && find.text('Start').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester.pumpAndSettle();
     expect(find.byType(StartFailureScreen), findsNothing);
 
     final narrow =
@@ -119,10 +128,17 @@ void main() {
     await tester.pumpAndSettle();
     // The account form is only the way to a second account here; press its
     // Save directly, because on iOS the page's slide-in moves the button
-    // under a test tap.
-    tester
-        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Save'))
-        .onPressed!();
+    // under a test tap. With the keyboard open on Android it is not built
+    // yet: close the keyboard and scroll to it first.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    final saveButton = find.widgetWithText(FilledButton, 'Save');
+    await tester.scrollUntilVisible(
+      saveButton,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    tester.widget<FilledButton>(saveButton).onPressed!();
     await tester.pumpAndSettle(const Duration(seconds: 1));
     debugPrint(
       'STEP after save: Bank tiles ${find.widgetWithText(ListTile, 'Bank').evaluate().length}, '
@@ -164,6 +180,11 @@ void main() {
     await tapRow(find.widgetWithText(ListTile, 'Salary'));
     await tap(find.widgetWithText(TextButton, 'Delete'));
     expect(find.widgetWithText(ListTile, 'Salary'), findsNothing);
+    for (var i = 0; i < 12 && find.text('Undo').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    // Let the snack bar finish sliding in before tapping its action.
+    await tester.pumpAndSettle(const Duration(milliseconds: 500));
     await tap(find.text('Undo'));
     expect(find.widgetWithText(ListTile, 'Salary'), findsOneWidget);
 
@@ -191,23 +212,9 @@ void main() {
       );
     }
 
-    if (defaultTargetPlatform == TargetPlatform.macOS) {
-      // Keyboard only: Cmd+N, the amount, Tab, the first letters, Enter, Enter.
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
-      await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
-      await tester.pumpAndSettle();
-      tester.testTextInput.enterText('45');
-      await tester.pumpAndSettle();
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pumpAndSettle();
-      tester.testTextInput.enterText('Lu');
-      await tester.pumpAndSettle(const Duration(milliseconds: 500));
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(find.widgetWithText(ListTile, '-₱45.00'), findsOneWidget);
-    }
+    // Keyboard-only entry on a desktop (Cmd+N, amount, Tab, letters, Enter,
+    // Enter) is covered by test/ui/entry_keyboard_test.dart: on macOS a text
+    // field receives Tab and Return as editing commands, which a test cannot
+    // send, and System Events keystrokes need an Accessibility permission.
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../sync/hlc.dart';
@@ -31,12 +33,14 @@ final class ApplyResult {
 /// an operation replaces the stored row only if its (hlc, by, content) is
 /// greater. A whole row is replaced or kept, never merged column by column.
 final class RowStore {
-  RowStore(this.db, this.clock, {String Function()? author})
-    : _author = author ?? (() => '');
+  RowStore(this.db, this.clock);
 
   final AppDatabase db;
   final HlcClock clock;
-  final String Function() _author;
+
+  /// This device's ID (its log's public key, 64 hex characters) once it is
+  /// linked; null before. Only a linked device writes to the outbox.
+  String? deviceId;
 
   TableInfo<Table, Object?> _info(String table) =>
       db.allTables.firstWhere((t) => t.actualTableName == table);
@@ -54,12 +58,58 @@ final class RowStore {
   }
 
   /// With [dryRun] every decision is made and counted, but nothing is
-  /// written and the clock is not touched.
-  Future<ApplyResult> applyOps(List<Op> ops, {bool dryRun = false}) =>
-      db.transaction(() => _apply(ops, dryRun: dryRun));
+  /// written and the clock is not touched. With [publish] (the importer), a
+  /// linked device also puts the applied operations in the outbox, in
+  /// batches of at most [maxOpsPerEntry], in the same transaction.
+  /// Operations from other devices are applied without [publish].
+  Future<ApplyResult> applyOps(
+    List<Op> ops, {
+    bool dryRun = false,
+    bool publish = false,
+  }) => db.transaction(() async {
+    final done = <Op>[];
+    final r = await _apply(ops, dryRun: dryRun, applied: done);
+    if (publish && !dryRun && deviceId != null) {
+      for (final chunk in chunkOps(done)) {
+        await _addToOutbox(chunk);
+      }
+    }
+    return r;
+  });
 
-  Future<ApplyResult> _apply(List<Op> ops, {bool dryRun = false}) async {
-    var applied = 0, ignored = 0, invalid = 0;
+  /// Operations read from another device's log, applied with the merge
+  /// rule (never published), and that device's cursor moved to [applied],
+  /// in one transaction: a crash can never skip or half-apply an entry.
+  Future<ApplyResult> applyRemote({
+    required String deviceId,
+    required int applied,
+    required List<Op> ops,
+  }) => db.transaction(() async {
+    final r = await _apply(ops);
+    await db.customStatement(
+      'INSERT INTO sync_cursor (device_id, applied) VALUES (?, ?) '
+      'ON CONFLICT(device_id) DO UPDATE SET applied = excluded.applied',
+      [deviceId, applied],
+    );
+    return r;
+  });
+
+  Future<void> _addToOutbox(List<Op> ops) => db
+      .into(db.outbox)
+      .insert(
+        OutboxCompanion.insert(
+          ops: jsonEncode([for (final o in ops) o.toJson()]),
+        ),
+      );
+
+  Future<int> outboxCount() async => (await db.select(db.outbox).get()).length;
+
+  Future<ApplyResult> _apply(
+    List<Op> ops, {
+    bool dryRun = false,
+    List<Op>? applied,
+  }) async {
+    var appliedCount = 0, ignored = 0, invalid = 0;
     // In a dry run, the versions that would have been written.
     final pending = <String, Op>{};
     for (final op in ops) {
@@ -84,10 +134,15 @@ final class RowStore {
         pending[key] = op;
       } else {
         await _write(op);
+        applied?.add(op);
       }
-      applied++;
+      appliedCount++;
     }
-    return ApplyResult(applied: applied, ignored: ignored, invalid: invalid);
+    return ApplyResult(
+      applied: appliedCount,
+      ignored: ignored,
+      invalid: invalid,
+    );
   }
 
   Future<void> _write(Op op) async {
@@ -123,12 +178,14 @@ final class RowStore {
               table: c.table,
               id: c.id,
               hlc: clock.next(),
-              by: _author(),
+              by: deviceId ?? '',
               row: c.row,
               deleted: c.deleted,
             ),
         ];
         await _apply(ops);
+        // One user action, one outbox row, in this same transaction.
+        if (deviceId != null) await _addToOutbox(ops);
         return ops;
       });
 
@@ -142,15 +199,28 @@ final class RowStore {
           variables: [Variable.withString(id)],
         )
         .getSingleOrNull();
-    if (r == null) return null;
-    final d = r.data;
-    return Op(
-      table: table,
-      id: id,
-      hlc: d['hlc'] as int,
-      by: d['hlc_by'] as String,
-      deleted: d['deleted'] == 1,
-      row: {for (final c in cols.keys) c: d[c]},
-    );
+    return r == null ? null : _toOp(table, r.data);
+  }
+
+  static Op _toOp(String table, Map<String, Object?> d) => Op(
+    table: table,
+    id: d['id'] as String,
+    hlc: d['hlc'] as int,
+    by: d['hlc_by'] as String,
+    deleted: d['deleted'] == 1,
+    row: {for (final c in rowColumns[table]!.keys) c: d[c]},
+  );
+
+  /// Every row of the synced tables, deleted ones included, with its stored
+  /// version (never a fresh one), by table and then id: a snapshot.
+  Future<List<Op>> allOps() async {
+    final ops = <Op>[];
+    for (final table in rowColumns.keys.toList()..sort()) {
+      final rows = db.customSelect('SELECT * FROM $table ORDER BY id');
+      for (final r in await rows.get()) {
+        ops.add(_toOp(table, r.data));
+      }
+    }
+    return ops;
   }
 }

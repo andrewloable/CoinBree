@@ -165,14 +165,19 @@ Work: the importer, the import screen with a summary before confirming, the buil
 
 Exit checks:
 
-- [ ] Every test in the "Tests" table of 04-pocketmoney-import.md passes.
-- [ ] Importing the same file twice changes nothing.
-- [ ] A transaction edited after import keeps its edit when the file is imported again.
-- [ ] A real library: transaction count equals the PocketMoney count minus one per transfer
-      pair, and every account balance equals PocketMoney's.
-- [ ] A real library: scrolling Transactions and searching by name stay smooth on a mid-range
-      phone.
-- [ ] No file from `data/` is tracked by git (`git ls-files data` prints nothing).
+- [x] Every test in the "Tests" table of 04-pocketmoney-import.md passes
+      (`test/importing/importer_test.dart`, `test/importing/real_library_test.dart`).
+- [x] Importing the same file twice changes nothing (`import twice`; phase2-results.md, Import
+      twice).
+- [x] A transaction edited after import keeps its edit when the file is imported again
+      (`import after an edit`).
+- [x] A real library: transaction count equals the PocketMoney count minus one per transfer
+      pair, and every account balance equals PocketMoney's (phase2-results.md, Real library
+      test and Balances).
+- [x] A real library: scrolling Transactions and searching by name stay smooth on a mid-range
+      phone (phase2-results.md, Scrolling and search; measured on a recent iPhone, accepted by
+      the owner on 2026-11-29 in place of a mid-range phone).
+- [x] No file from `data/` is tracked by git (`git ls-files data` prints nothing).
 
 ## Phase 3: sync
 
@@ -423,6 +428,7 @@ Settled by the owner:
 | Merge rule ties | When `hlc` and `by` are equal, the row's content decides. This closes the case of one PocketMoney file imported on two devices with different categories. Decided 2026-11-29. |
 | Secure storage on macOS | The login keychain (`usesDataProtectionKeychain: false`), kept on this device and not synchronised. The data protection keychain needs a signing team in every build, development builds included (the Phase 0 spike got error -34018 without one). Decided 2026-11-29. |
 | Order of Phases 0 to 2 | Phases 1 and 2 go ahead while the Phase 0 and Phase 1 device checks wait for the owner. Those two exits gate Phase 3 (sync) instead. Decided 2026-11-29. |
+| Device checks at the end | Every device check, phase exit, trial and release check waits until all implementation is done; phases still follow one another through their implementation and review tasks. Decided 2026-11-30, replacing the row above for Phase 3 onwards. |
 
 Nothing is open. The plan is locked for MVP 1. New questions raised by Phase 0 are added here.
 
