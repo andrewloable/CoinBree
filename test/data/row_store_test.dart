@@ -458,4 +458,25 @@ void main() {
       expect(await cursor('peer'), isNull);
     });
   });
+
+  test(
+    'onPublished fires after a linked write, not after an unlinked one',
+    () async {
+      var calls = 0;
+      store.onPublished = () => calls++;
+      await store.writeLocal([
+        LocalChange(table: 'txn', id: 'u', row: txnRow()),
+      ]);
+      expect(calls, 0);
+      store.deviceId = 'dev1';
+      await store.writeLocal([
+        LocalChange(table: 'txn', id: 'l', row: txnRow()),
+      ]);
+      expect(calls, 1);
+      await store.applyOps([txnOp('p', 1)], publish: true);
+      expect(calls, 2);
+      await store.applyOps([txnOp('r', 1)]);
+      expect(calls, 2, reason: 'remote operations are not published');
+    },
+  );
 }

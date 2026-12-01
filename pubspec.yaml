@@ -36,6 +36,9 @@ dependencies:
   drift: 2.35.4
   path: 1.9.1
   file_selector: 1.1.0
+  # The desktop as home base: hide to the menu bar on close (Phase 3).
+  window_manager: 0.7.1
+  tray_manager: 0.9.0
   path_provider: 2.1.6
   qr_flutter: 4.1.0
   camera: 0.12.2
@@ -46,6 +49,7 @@ dependencies:
   flutter_secure_storage: 11.2.0
   # Pinned exactly: flutter_pear is pre-1.0, so any release may break the API.
   flutter_pear: 0.4.14
+  share_plus: 13.3.1
 
 dev_dependencies:
   flutter_test:
@@ -56,6 +60,8 @@ dev_dependencies:
   flutter_pear_test: 0.4.14
   drift_dev: 2.35.3
   build_runner: 2.17.1
+  # Generates QR images for the decoder test; the version qr_flutter uses.
+  qr: 3.0.3
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

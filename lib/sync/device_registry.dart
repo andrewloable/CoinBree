@@ -1,4 +1,4 @@
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show InsertMode, Value;
 
 import '../data/app_database.dart';
 import '../data/row_store.dart';
@@ -88,7 +88,10 @@ final class DeviceRegistry {
       if (!isDeviceId(id) || id == selfId || !have.add(id)) continue;
       await db
           .into(db.syncCursors)
-          .insert(SyncCursorsCompanion.insert(deviceId: id, applied: 0));
+          .insert(
+            SyncCursorsCompanion.insert(deviceId: id, applied: 0),
+            mode: InsertMode.insertOrIgnore,
+          );
       added++;
     }
     return added;

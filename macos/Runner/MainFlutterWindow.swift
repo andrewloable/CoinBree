@@ -28,6 +28,7 @@ class MainFlutterWindow: NSWindow {
         result(nil)
         return
       }
+      other.unhide()
       other.activate(options: [.activateAllWindows])
       // macOS ignores activate() from an app that is not itself active, as
       // this just-started copy is not. Opening the running app's bundle

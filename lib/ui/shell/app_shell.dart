@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../security/lock_controller.dart';
+import '../app_scope.dart';
 import '../entry/entry_sheet.dart';
 import '../home/home_screen.dart';
 import '../settings/settings_screen.dart';
@@ -30,6 +32,33 @@ class _NewEntryIntent extends Intent {
 class _AppShellState extends State<AppShell> {
   var _index = 0;
   var _entryOpen = false;
+  final _keys = FocusNode(debugLabel: 'shell keys');
+  late final LockController _lock;
+
+  @override
+  void initState() {
+    super.initState();
+    _lock = AppScope.read(context).lock;
+    _lock.addListener(_lockChanged);
+  }
+
+  @override
+  void dispose() {
+    _lock.removeListener(_lockChanged);
+    _keys.dispose();
+    super.dispose();
+  }
+
+  /// A shell built while the app was locked could not take the focus its
+  /// shortcuts need: it takes it when the lock opens, unless a sheet or a
+  /// dialog is in front or something in the shell has it already.
+  void _lockChanged() {
+    if (_lock.locked) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _lock.locked || _keys.hasFocus) return;
+      if (ModalRoute.of(context)?.isCurrent ?? true) _keys.requestFocus();
+    });
+  }
 
   Future<void> _newEntry(BuildContext context) async {
     if (_entryOpen) return;
@@ -59,7 +88,11 @@ class _AppShellState extends State<AppShell> {
             onInvoke: (_) => _newEntry(context),
           ),
         },
-        child: Focus(autofocus: true, child: _layout(context)),
+        child: Focus(
+          focusNode: _keys,
+          autofocus: true,
+          child: _layout(context),
+        ),
       ),
     );
   }

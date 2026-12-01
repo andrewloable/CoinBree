@@ -3,11 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/settings_store.dart';
 import '../../security/backup_exclusion.dart';
+import '../../sync/sync_status.dart';
 import '../../version.dart';
 import '../app_scope.dart';
+import '../sync/sync_screen.dart';
 import 'accounts_screen.dart';
 import 'categories_screen.dart';
+import 'export_screen.dart';
 import 'import_screen.dart';
+import 'lock_settings_screen.dart';
+
+bool get _desktop => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS ||
+  TargetPlatform.windows ||
+  TargetPlatform.linux => true,
+  _ => false,
+};
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -44,6 +55,40 @@ class SettingsScreen extends StatelessWidget {
             title: const Text('Import from PocketMoney'),
             onTap: () => _push(context, const ImportScreen()),
           ),
+          ListTile(
+            leading: const Icon(Icons.save_alt_outlined),
+            title: const Text('Backup and export'),
+            onTap: () => _push(context, const ExportScreen()),
+          ),
+          _heading(context, 'Sync'),
+          ValueListenableBuilder<SyncStatus>(
+            valueListenable: s.engine.status,
+            builder: (context, status, _) => ListTile(
+              leading: const Icon(Icons.devices_outlined),
+              title: const Text('Your devices'),
+              subtitle: Text(
+                status.state == SyncState.notLinked
+                    ? 'This device is not linked to any other.'
+                    : statusText(status),
+              ),
+              onTap: () => _push(context, const SyncScreen()),
+            ),
+          ),
+          if (_desktop)
+            StreamBuilder<String?>(
+              stream: s.settings.watch('keep_running'),
+              builder: (context, snap) => SwitchListTile(
+                secondary: const Icon(Icons.desktop_mac_outlined),
+                title: const Text(
+                  'Keep running in the menu bar when the window is closed',
+                ),
+                subtitle: const Text(
+                  'Lets your other devices sync with this one while it is on.',
+                ),
+                value: snap.data != 'false',
+                onChanged: s.settings.setKeepRunning,
+              ),
+            ),
           _heading(context, 'Appearance'),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -70,6 +115,15 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           _BackupTile(folder: s.folder),
+          ListenableBuilder(
+            listenable: s.lock,
+            builder: (context, _) => ListTile(
+              leading: const Icon(Icons.lock_clock_outlined),
+              title: const Text('App lock'),
+              subtitle: Text(lockStateText(s.lock)),
+              onTap: () => _push(context, const LockSettingsScreen()),
+            ),
+          ),
           _heading(context, 'About'),
           const ListTile(
             title: Text(

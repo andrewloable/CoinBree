@@ -8,3 +8,5 @@ lib/data/tables.dart # table definitions read only by the drift code generator: 
 lib/security/secret_store.dart # an interface and constants only: no executable lines, so it never appears in lcov
 lib/data/starter_categories.dart # a constant list only: no executable lines, so it never appears in lcov
 lib/version.dart # a constant only: no executable lines, so it never appears in lcov
+lib/sync/pear_start.dart # starts the real P2P runtime: proven by the device runs, not by unit tests
+lib/ui/sync/camera_frames.dart # opens the real camera: proven by the device runs, not by unit tests

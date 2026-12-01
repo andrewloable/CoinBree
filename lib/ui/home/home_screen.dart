@@ -7,6 +7,8 @@ import '../app_scope.dart';
 import '../entry/entry_sheet.dart';
 import '../entry/pickers.dart';
 import '../first_run/first_run_screen.dart' show typeLabel;
+import '../sync/sync_status_line.dart';
+import 'backup_reminder_line.dart';
 import '../widgets/txn_tile.dart';
 
 /// Where do I stand: totals per currency, accounts, this month, latest.
@@ -36,6 +38,8 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 88),
         children: [
+          SyncStatusLine(status: s.engine.status),
+          const BackupReminderLine(),
           _heading(context, 'Total'),
           StreamBuilder(
             stream: s.accounts.watchTotals(),

@@ -162,7 +162,7 @@ class _ImportScreenState extends State<ImportScreen> {
           Text('Imported. ${_summary!.willChange} rows added or updated.'),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(context, true),
             child: const Text('Done'),
           ),
         ],

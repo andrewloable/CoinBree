@@ -40,6 +40,17 @@ final class SettingsStore {
 
   Future<void> setTheme(AppTheme theme) => set('theme', theme.name);
 
+  /// Closing the window keeps a linked desktop running in the menu bar.
+  Future<bool> keepRunning() async => await get('keep_running') != 'false';
+
+  Future<void> setKeepRunning(bool value) =>
+      set('keep_running', value ? 'true' : 'false');
+
+  /// The note about keeping running was shown once.
+  Future<bool> closeExplained() async => await get('close_explained') == 'true';
+
+  Future<void> setCloseExplained() => set('close_explained', 'true');
+
   Future<String?> lastAccountId() => get('last_account');
 
   Future<void> setLastAccountId(String id) => set('last_account', id);

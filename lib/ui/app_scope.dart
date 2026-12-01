@@ -11,6 +11,10 @@ class AppScope extends InheritedWidget {
   static AppServices of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<AppScope>()!.services;
 
+  /// Without depending on the scope: usable in initState.
+  static AppServices read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<AppScope>()!.services;
+
   @override
   bool updateShouldNotify(AppScope oldWidget) => services != oldWidget.services;
 }

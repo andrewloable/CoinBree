@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:coinbree/main.dart' as app;
+import 'package:coinbree/security/device_auth.dart';
 import 'package:coinbree/ui/entry/entry_sheet.dart';
 import 'package:coinbree/ui/settings/import_screen.dart';
 import 'package:coinbree/ui/shell/app_shell.dart';
@@ -14,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'lock_setup.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -29,11 +32,18 @@ void main() {
     }
     expect(library.existsSync(), isTrue, reason: 'library.pmdb was copied');
 
-    await app.main();
-    for (var i = 0; i < 40 && find.text('Start').evaluate().isEmpty; i++) {
+    await app.runCoinBree(auth: NoDeviceAuth());
+    await passLockSetup(tester);
+    const fresh = 'No, this is my first';
+    for (var i = 0; i < 40 && find.text(fresh).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
     await tester.pumpAndSettle();
+    // First run asks whether another device is in use: this one is the first.
+    if (find.text(fresh).evaluate().isNotEmpty) {
+      await tester.tap(find.text(fresh));
+      await tester.pumpAndSettle();
+    }
 
     Future<void> tap(Finder f) async {
       if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {

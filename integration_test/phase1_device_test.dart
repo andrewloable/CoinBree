@@ -2,11 +2,14 @@
 // flutter test integration_test/phase1_device_test.dart -d <device id>
 // It expects CoinBree with no data on the device (first run).
 import 'package:coinbree/main.dart' as app;
+import 'package:coinbree/security/device_auth.dart';
 import 'package:coinbree/ui/start_failure_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'lock_setup.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -17,13 +20,20 @@ void main() {
     tester.platformDispatcher.semanticsEnabledTestValue = false;
     addTearDown(tester.platformDispatcher.clearSemanticsEnabledTestValue);
     debugPrint('STEP calling main');
-    await app.main();
+    await app.runCoinBree(auth: NoDeviceAuth());
+    await passLockSetup(tester);
     debugPrint('STEP main returned');
     // Start-up opens the keychain and the database: wait for the first screen.
-    for (var i = 0; i < 40 && find.text('Start').evaluate().isEmpty; i++) {
+    const fresh = 'No, this is my first';
+    for (var i = 0; i < 40 && find.text(fresh).evaluate().isEmpty; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
     await tester.pumpAndSettle();
+    // First run asks whether another device is in use: this one is the first.
+    if (find.text(fresh).evaluate().isNotEmpty) {
+      await tester.tap(find.text(fresh));
+      await tester.pumpAndSettle();
+    }
     expect(find.byType(StartFailureScreen), findsNothing);
 
     final narrow =

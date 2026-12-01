@@ -60,7 +60,7 @@ no splits, no notes.
 | `account` | `id`, `name`, `type` (cash, bank, savings, card, asset, other), `currency` (ISO 4217 code), `opening_balance_minor`, `in_total`, `archived`, `note`, `sort` |
 | `category` | `id`, `name`, `colour`, `archived`, `sort` |
 | `txn` | `id`, `kind` (expense, income, transfer), `amount_minor`, `name`, `account_id`, `to_account_id`, `to_amount_minor`, `category_id`, `date`, `created_at` |
-| `currency` | `code` (ISO 4217, the row's identity), `rate` (decimal text: main-currency units per one unit, typed in by the user). Added in version 1, not in the MVP. |
+| `currency` | `code` (ISO 4217, the row's identity), `rate` (decimal text: main-currency units per one unit, typed in by the user, above zero, at most 10 digits after the point), `main` (0 or 1). Added in version 1, not in the MVP. The main currency is the row with `main` 1; it is synced like the rates, because a rate only means something relative to it. If two devices disagree after a sync, the row marked main with the latest change wins and the others count as not main. |
 | `device` | `id` (the public key of that device's log), `name`, `platform` |
 
 Every row in these tables also has `hlc` (when it was last changed, see "Merging"), `hlc_by`
@@ -90,8 +90,11 @@ Rules that keep the data correct on every device:
   names, and for the category, account and kind of the latest transaction with a given name.
   Nothing extra is stored or synced.
 - **Totals are per currency in the MVP.** Version 1 adds `currency.rate` and one combined total:
-  the main currency is a setting and has rate 1, rates are typed in and never fetched, and the
-  rate is decimal text applied with integer arithmetic.
+  the main currency is the `currency` row marked `main` (synced, not a setting) and has rate 1,
+  rates are typed in and never fetched, and the rate is decimal text applied with integer
+  arithmetic. The first main currency is the oldest account's, chosen automatically. Changing
+  it clears every typed-in rate, after a warning. A currency with no rate is left out of the
+  combined total and shown on its own line with "no rate".
 - **Deleting marks a row `deleted = 1`.** The row stays so the deletion can reach other devices.
 - **A reference may point at a deleted row**, because one device can delete a category while
   another, offline, is still using it. The app never fails on this. A transaction whose category
@@ -557,9 +560,23 @@ itself, with a way to enter the key as text), and `libsecret` on Linux for secur
 Part of version 1, not the MVP. In the MVP, sync is the backup: every linked device holds a full
 copy.
 
-- **CSV export** of transactions, for spreadsheets.
-- **Backup file**: one JSON file with every row of every synced table. Import merges it using
-  the same merge rule as sync, so importing twice or importing an old backup is safe.
+- **CSV export** of transactions, for spreadsheets: one row per transaction, newest first, with
+  the columns date, kind, name, amount, currency, account, to_account, to_amount, to_currency
+  and category. Amounts are positive decimals; the kind gives the direction. Deleted
+  transactions are left out, and a name that starts with `=`, `+`, `-` or `@` gets a leading `'`
+  so a spreadsheet does not run it as a formula. The file is
+  `coinbree-transactions-YYYY-MM-DD.csv`.
+- **Backup file**: one plain JSON file, `coinbree-backup-YYYY-MM-DD.json`, with every row of the
+  synced data tables (accounts, categories, transactions, and currencies from Phase 6).
+  Linked-device rows are left out: they belong to a sync key, not to the data. The file is not
+  encrypted, and the app says so before exporting. Import merges it using the same merge rule
+  as sync, so importing twice or importing an old backup is safe. A new install can start
+  from a backup file: the fourth choice of the first-run question, which adds no starter list.
+- **Saving**: a desktop shows the system save dialog; a phone hands the file to the system
+  share sheet (`share_plus`) and deletes its temporary copy right after.
+- **Reminder**: Home shows "Back up your data" when there is at least one transaction and
+  either no backup was ever made and the first transaction is more than 14 days old, or the
+  last backup is more than 30 days old and something changed since. Later hides it for 7 days.
 - The sync key is never part of either file.
 
 ## Importing from PocketMoney

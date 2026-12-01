@@ -429,6 +429,21 @@ Settled by the owner:
 | Secure storage on macOS | The login keychain (`usesDataProtectionKeychain: false`), kept on this device and not synchronised. The data protection keychain needs a signing team in every build, development builds included (the Phase 0 spike got error -34018 without one). Decided 2026-11-29. |
 | Order of Phases 0 to 2 | Phases 1 and 2 go ahead while the Phase 0 and Phase 1 device checks wait for the owner. Those two exits gate Phase 3 (sync) instead. Decided 2026-11-29. |
 | Device checks at the end | Every device check, phase exit, trial and release check waits until all implementation is done; phases still follow one another through their implementation and review tasks. Decided 2026-11-30, replacing the row above for Phase 3 onwards. |
+| Backup file format | Plain JSON, not encrypted. Before exporting, the app warns: "This file is not encrypted. Anyone who has it can read your records. Keep it somewhere safe." Decided 2026-12-01. |
+| What the backup holds | Accounts, categories and transactions (and currencies from Phase 6). Linked-device rows are left out: they belong to a sync key, not to the data. Decided 2026-12-01. |
+| Backup and CSV file names | `coinbree-backup-YYYY-MM-DD.json` and `coinbree-transactions-YYYY-MM-DD.csv`. Decided 2026-12-01. |
+| Saving a backup or CSV | Desktops use the system save dialog (`file_selector`). Phones hand the file to the system share sheet with `share_plus`, pinned to an exact version, and the temporary copy is deleted right after. Decided 2026-12-01. |
+| CSV columns | One row per transaction, newest first: date, kind, name, amount, currency, account, to_account, to_amount, to_currency, category. Amounts are positive decimals with `.`; the kind gives the direction. Deleted transactions are left out. A name starting with `=`, `+`, `-` or `@` gets a leading `'` so a spreadsheet does not run it. Decided 2026-12-01. |
+| Backup reminder | Home shows "Back up your data" when there is at least one transaction and either no backup was ever made and the first transaction is more than 14 days old, or the last backup is more than 30 days old and something changed since. Later hides it for 7 days. Decided 2026-12-01. |
+| Restoring on a new install | The first-run question gets a fourth choice, "Restore from a backup file". Like linking and importing, it adds no starter list. Decided 2026-12-01. |
+| Where the main currency lives | In the synced `currency` table (code, rate, main), not in a local setting. After a sync conflict the latest row marked main wins and the others count as not main. Decided 2026-12-01. |
+| The first main currency | The currency of the oldest account, chosen automatically the first time the feature is used. Decided 2026-12-01. |
+| Changing the main currency | Clears every typed-in rate, because rates are relative to the old one; the app says so first. Decided 2026-12-01. |
+| A currency with no rate | Left out of the combined total. Home shows the combined total for the currencies with rates and, under it, one line per remaining currency with "no rate". Decided 2026-12-01. |
+| PocketMoney changeRate | Same direction as CoinBree's rate: main-currency units per one unit. Imported as typed; the currency with rate 1 becomes main. Checked by the owner, 2026-12-01. |
+| Report periods | This month, Last month, Last 3 months, This year, Last 12 months. Income against spending always shows the last 12 months. Decided 2026-12-01. |
+| Spending by name | The 20 names with the highest total in the period, plus one row "Everything else". Decided 2026-12-01. |
+| Rate limits | Above zero, at most 10 digits after the decimal point. Decided 2026-12-01. |
 
 Nothing is open. The plan is locked for MVP 1. New questions raised by Phase 0 are added here.
 

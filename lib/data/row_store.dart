@@ -42,6 +42,10 @@ final class RowStore {
   /// linked; null before. Only a linked device writes to the outbox.
   String? deviceId;
 
+  /// Called after a transaction that wrote an outbox row has committed: the
+  /// sync engine flushes the outbox to the log.
+  void Function()? onPublished;
+
   TableInfo<Table, Object?> _info(String table) =>
       db.allTables.firstWhere((t) => t.actualTableName == table);
 
@@ -66,16 +70,22 @@ final class RowStore {
     List<Op> ops, {
     bool dryRun = false,
     bool publish = false,
-  }) => db.transaction(() async {
-    final done = <Op>[];
-    final r = await _apply(ops, dryRun: dryRun, applied: done);
-    if (publish && !dryRun && deviceId != null) {
-      for (final chunk in chunkOps(done)) {
-        await _addToOutbox(chunk);
+  }) async {
+    var published = false;
+    final r = await db.transaction(() async {
+      final done = <Op>[];
+      final r = await _apply(ops, dryRun: dryRun, applied: done);
+      if (publish && !dryRun && deviceId != null) {
+        for (final chunk in chunkOps(done)) {
+          await _addToOutbox(chunk);
+          published = true;
+        }
       }
-    }
+      return r;
+    });
+    if (published) onPublished?.call();
     return r;
-  });
+  }
 
   /// Operations read from another device's log, applied with the merge
   /// rule (never published), and that device's cursor moved to [applied],
@@ -165,29 +175,36 @@ final class RowStore {
 
   /// Stamps each change with the clock and this device, then applies it.
   /// An invalid row throws ArgumentError and nothing is written.
-  Future<List<Op>> writeLocal(List<LocalChange> changes) =>
-      db.transaction(() async {
-        for (final c in changes) {
-          if (!isValidRow(c.table, c.row)) {
-            throw ArgumentError('not a valid ${c.table} row');
-          }
+  Future<List<Op>> writeLocal(List<LocalChange> changes) async {
+    var published = false;
+    final ops = await db.transaction(() async {
+      for (final c in changes) {
+        if (!isValidRow(c.table, c.row)) {
+          throw ArgumentError('not a valid ${c.table} row');
         }
-        final ops = [
-          for (final c in changes)
-            Op(
-              table: c.table,
-              id: c.id,
-              hlc: clock.next(),
-              by: deviceId ?? '',
-              row: c.row,
-              deleted: c.deleted,
-            ),
-        ];
-        await _apply(ops);
-        // One user action, one outbox row, in this same transaction.
-        if (deviceId != null) await _addToOutbox(ops);
-        return ops;
-      });
+      }
+      final ops = [
+        for (final c in changes)
+          Op(
+            table: c.table,
+            id: c.id,
+            hlc: clock.next(),
+            by: deviceId ?? '',
+            row: c.row,
+            deleted: c.deleted,
+          ),
+      ];
+      await _apply(ops);
+      // One user action, one outbox row, in this same transaction.
+      if (deviceId != null) {
+        await _addToOutbox(ops);
+        published = true;
+      }
+      return ops;
+    });
+    if (published) onPublished?.call();
+    return ops;
+  }
 
   /// The stored row as an operation, or null.
   Future<Op?> read(String table, String id) async {

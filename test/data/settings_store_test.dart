@@ -71,4 +71,21 @@ void main() {
     await s.setLastAccountId('acc-1');
     expect(await s.lastAccountId(), 'acc-1');
   });
+
+  test('keep running defaults to on and round trips', () async {
+    final store = SettingsStore(db);
+    expect(await store.keepRunning(), isTrue);
+    await store.setKeepRunning(false);
+    expect(await store.keepRunning(), isFalse);
+    expect(await store.get('keep_running'), 'false');
+    await store.setKeepRunning(true);
+    expect(await store.keepRunning(), isTrue);
+  });
+
+  test('the close note is not explained at first, then is', () async {
+    final store = SettingsStore(db);
+    expect(await store.closeExplained(), isFalse);
+    await store.setCloseExplained();
+    expect(await store.closeExplained(), isTrue);
+  });
 }

@@ -48,7 +48,7 @@ The import reads the `.pmdb` file read-only and writes CoinBree rows.
 
 | PocketMoney | CoinBree | Rule |
 |---|---|---|
-| `ICCurrency.changeRate` | `currency.rate` | Not imported in the MVP, which has no rates. From version 1: kept as typed, and the currency with rate 1 becomes the main currency. |
+| `ICCurrency.changeRate` | `currency.rate` | Not imported in the MVP, which has no rates. From version 1: kept as typed, and the currency with rate 1 becomes the main currency. The direction is the same as CoinBree's: main-currency units per one unit of the currency (checked by the owner on their own library, 2026-12-01). |
 | `ICAccount.ID` | `account.id` | Reused as is. |
 | `ICAccount.name` | `account.name` | |
 | `ICAccount.type` | `account.type` | `CashAccount` to cash, `CheckingAccount` to bank, `SavingsAccount` to savings, `AssetsAccount` to asset, credit card types to card, anything else to other. |
