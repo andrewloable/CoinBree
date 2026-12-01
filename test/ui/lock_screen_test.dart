@@ -176,9 +176,8 @@ void main() {
 
     testWidgets('the password field hides and shows the text', (tester) async {
       await startWithPassword(tester);
-      bool obscured() => tester
-          .widget<EditableText>(find.byType(EditableText))
-          .obscureText;
+      bool obscured() =>
+          tester.widget<EditableText>(find.byType(EditableText)).obscureText;
       expect(obscured(), isTrue);
       await tap(tester, find.byTooltip('Show password'));
       expect(obscured(), isFalse);
@@ -341,7 +340,10 @@ void main() {
     await start(tester);
     expect(lockScreenTexts(tester), {'CoinBree', 'Unlock'});
     expect(
-      find.descendant(of: find.byType(LockScreen), matching: find.byType(Image)),
+      find.descendant(
+        of: find.byType(LockScreen),
+        matching: find.byType(Image),
+      ),
       findsOneWidget,
     );
     expect(find.textContaining('₱'), findsNothing);

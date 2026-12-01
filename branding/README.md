@@ -112,3 +112,17 @@ python3 branding/build.py --install  # also rewrites the launcher icons in
 
 It needs ImageMagick (`magick`) and Chrome or Chromium to turn the SVGs into PNGs. Set the
 `CHROME` environment variable if Chrome is not in the default macOS location.
+
+## Screenshots
+
+Store screenshots are made only from invented demo data, never from a real library:
+
+```sh
+flutter run --dart-define=COINBREE_DEMO=true -d <device>
+```
+
+Run it on a device with no CoinBree data (uninstall first, or use a fresh simulator). The demo
+data (three accounts and about 120 transactions over the last 90 days) is added only when the
+database has no account, and only in a debug or profile build; a release build ignores the
+flag.
+

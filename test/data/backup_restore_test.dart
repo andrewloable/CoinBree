@@ -6,6 +6,7 @@ import 'package:coinbree/data/app_database.dart';
 import 'package:coinbree/data/backup_file.dart';
 import 'package:coinbree/data/backup_restore.dart';
 import 'package:coinbree/data/category_repository.dart';
+import 'package:coinbree/data/row_codec.dart';
 import 'package:coinbree/data/row_store.dart';
 import 'package:coinbree/data/txn_repository.dart';
 import 'package:coinbree/sync/hlc.dart';
@@ -39,7 +40,10 @@ final class Device {
 
   Future<List<Map<String, Object?>>> dump() async => [
     for (final t in backupTables.toList()..sort())
-      for (final r in await db.customSelect('SELECT * FROM $t ORDER BY id').get())
+      for (final r
+          in await db
+              .customSelect('SELECT * FROM $t ORDER BY ${keyColumn(t)}')
+              .get())
         {'table': t, ...r.data},
   ];
 
@@ -158,12 +162,15 @@ void main() {
     expect(await two.dump(), after);
   });
 
-  test('restoring a backup into the database it came from changes nothing', () async {
-    final before = await one.dump();
-    final r = await one.restore.run(await one.backup());
-    expect(r.willChange, 0);
-    expect(await one.dump(), before);
-  });
+  test(
+    'restoring a backup into the database it came from changes nothing',
+    () async {
+      final before = await one.dump();
+      final r = await one.restore.run(await one.backup());
+      expect(r.willChange, 0);
+      expect(await one.dump(), before);
+    },
+  );
 
   test('an old backup does not undo newer changes', () async {
     final file = await one.backup();

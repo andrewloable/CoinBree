@@ -15,19 +15,25 @@ import 'restore_screen.dart';
 /// Puts [bytes] where the user wants them, named [name]. True when saved or
 /// shared, false when the user cancelled; throws when it could not be saved.
 /// [context] is the button's, for where a share sheet points from.
-typedef SaveExport =
-    Future<bool> Function(
-      BuildContext context,
-      String name,
-      Uint8List bytes,
-      String mimeType,
-    );
+typedef SaveExport = Future<bool> Function(
+  BuildContext context,
+  String name,
+  Uint8List bytes,
+  String mimeType,
+);
 
 /// Hands a file to the system's share sheet; false when dismissed.
-typedef ShareFile =
-    Future<bool> Function(String path, String mimeType, Rect? origin);
+typedef ShareFile = Future<bool> Function(
+  String path,
+  String mimeType,
+  Rect? origin,
+);
 
-Future<bool> _shareWithSystem(String path, String mimeType, Rect? origin) async {
+Future<bool> _shareWithSystem(
+  String path,
+  String mimeType,
+  Rect? origin,
+) async {
   final r = await SharePlus.instance.share(
     ShareParams(
       files: [XFile(path, mimeType: mimeType)],

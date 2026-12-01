@@ -8,8 +8,10 @@ import 'data/backup_reminder.dart';
 import 'data/backup_restore.dart';
 import 'data/app_database.dart';
 import 'data/category_repository.dart';
+import 'data/currency_repository.dart';
 import 'data/database_opener.dart';
 import 'data/name_suggestions.dart';
+import 'data/reports.dart';
 import 'data/row_store.dart';
 import 'data/settings_store.dart';
 import 'data/temp_file.dart';
@@ -23,6 +25,8 @@ import 'security/device_auth.dart';
 import 'security/local_password.dart';
 import 'security/lock_controller.dart';
 import 'security/secret_store.dart';
+import 'security/secret_store_choice.dart';
+import 'security/secure_secret_store.dart';
 import 'security/sodium_loader.dart';
 import 'sync/device_registry.dart';
 import 'sync/hlc.dart';
@@ -45,12 +49,15 @@ final class AppServices {
     this.portFactory,
     this.lock,
     this.nowMs,
+    this.secretsInFile,
   ) : settings = SettingsStore(db),
       devices = DeviceRegistry(db, store),
       accounts = AccountRepository(db, store),
       categories = CategoryRepository(db, store) {
     txns = TxnRepository(db, store, accounts);
     restore = BackupRestore(store);
+    currencies = CurrencyRepository(db, store, accounts);
+    reports = Reports(db);
     queries = TxnQueries(db);
     suggestions = NameSuggestions(db);
     importer = Importer(db, store);
@@ -73,6 +80,8 @@ final class AppServices {
   final SyncEngine engine;
   final LockController lock;
   late final BackupRestore restore;
+  late final CurrencyRepository currencies;
+  late final Reports reports;
   late final BackupReminder reminder = BackupReminder(
     db,
     settings,
@@ -81,6 +90,10 @@ final class AppServices {
 
   /// Wall time in milliseconds: the real clock, or a test's.
   final int Function() nowMs;
+
+  /// The keys sit in a file beside the data (a Linux desktop with no
+  /// secret service).
+  final bool secretsInFile;
 
   /// Starts the P2P runtime: also used to show a link code before the device
   /// has a key.
@@ -142,6 +155,7 @@ Future<AppServices> startApp({
   @visibleForTesting DatabaseOpener openDatabase = _open,
   @visibleForTesting Future<P2pPort> Function() portFactory = startPear,
   DeviceAuth? auth,
+  bool secretsInFile = false,
 }) async {
   // Plain copies left by an import or a share that was stopped.
   await removeLeftoverImportCopy(folder);
@@ -205,6 +219,7 @@ Future<AppServices> startApp({
       portFactory,
       lock,
       now,
+      secretsInFile,
     );
   } catch (_) {
     await db.close();
@@ -216,3 +231,8 @@ Future<AppDatabase> _open({
   required SecretStore secrets,
   required String folder,
 }) => openAppDatabase(secrets: secrets, folder: folder);
+
+/// The platform's secure storage, or on a Linux desktop without a working
+/// secret service a private file in [folder] (see chooseSecretStore).
+Future<SecretStoreChoice> chooseAppSecretStore(String folder) =>
+    chooseSecretStore(folder: folder, secure: appSecretStore());

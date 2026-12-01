@@ -13,7 +13,17 @@ const pageSize = 50;
 
 /// Every transaction, grouped by day and loaded a page at a time.
 class TransactionsScreen extends StatefulWidget {
-  const TransactionsScreen({super.key});
+  const TransactionsScreen({
+    super.key,
+    this.filter = const TxnFilter(),
+    this.categoryName,
+  });
+
+  /// Where the screen starts, for a view opened from Insights.
+  final TxnFilter filter;
+
+  /// The label of the filter's category chip.
+  final String? categoryName;
 
   @override
   State<TransactionsScreen> createState() => TransactionsScreenState();
@@ -39,6 +49,9 @@ class TransactionsScreenState extends State<TransactionsScreen> {
   @override
   void initState() {
     super.initState();
+    _filter = widget.filter;
+    _search.text = widget.filter.search;
+    _categoryName = widget.categoryName;
     _scroll.addListener(_maybeLoadMore);
   }
 

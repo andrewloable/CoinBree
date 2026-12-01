@@ -67,6 +67,72 @@ void main() {
     await closeApp(tester, s);
   });
 
+  group('the combined total', () {
+    Future<void> threeCurrencies(WidgetTester tester, {bool eur = false}) =>
+        open(tester, () async {
+          await s.accounts.update(cash, openingBalanceMinor: 100000);
+          // Account IDs are ordered by the real millisecond: Cash is oldest.
+          await Future<void>.delayed(const Duration(milliseconds: 3));
+          await account('Dollars', 'USD', 1000);
+          if (eur) await account('Euros', 'EUR', 2500);
+          await s.currencies.setRate('USD', '56.5');
+        });
+
+    testWidgets('Home shows one combined total in the main currency', (
+      tester,
+    ) async {
+      await threeCurrencies(tester);
+      expect(find.text('₱1,565.00'), findsOneWidget);
+      expect(find.text('no rate'), findsNothing);
+      expect(find.text('Add rates'), findsNothing);
+      await closeApp(tester, s);
+    });
+
+    testWidgets(
+      'a currency with no rate is listed under the total with its own amount',
+      (tester) async {
+        await threeCurrencies(tester, eur: true);
+        expect(find.text('₱1,565.00'), findsOneWidget);
+        final line = find.widgetWithText(ListTile, 'no rate');
+        expect(line, findsOneWidget);
+        expect(
+          find.descendant(of: line, matching: find.text('€25.00')),
+          findsOneWidget,
+        );
+        expect(find.text('Add rates'), findsOneWidget);
+        await tester.tap(find.text('Add rates'));
+        await settle(tester);
+        expect(
+          find.widgetWithText(AppBar, 'Currencies and rates'),
+          findsOneWidget,
+        );
+        await closeApp(tester, s);
+      },
+    );
+
+    testWidgets('changing a rate changes the total on Home', (tester) async {
+      await threeCurrencies(tester);
+      await tester.runAsync(() => s.currencies.setRate('USD', '60'));
+      await settle(tester);
+      expect(find.text('₱1,600.00'), findsOneWidget);
+      expect(find.text('₱1,565.00'), findsNothing);
+      await closeApp(tester, s);
+    });
+
+    testWidgets('with one currency Home shows that total as before', (
+      tester,
+    ) async {
+      await open(tester, () async {
+        await s.accounts.update(cash, openingBalanceMinor: 10000);
+        await account('Bank', 'PHP', 25000);
+      });
+      expect(find.text('₱350.00'), findsOneWidget);
+      expect(find.text('no rate'), findsNothing);
+      expect(find.text('Add rates'), findsNothing);
+      await closeApp(tester, s);
+    });
+  });
+
   testWidgets(
     'an account left out of the total shows its balance and the note',
     (tester) async {

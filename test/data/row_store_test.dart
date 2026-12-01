@@ -221,6 +221,37 @@ void main() {
     expect(clock.last, greaterThanOrEqualTo(5000000000000000000));
   });
 
+  test('a currency operation is stored and read back', () async {
+    const op = Op(
+      table: 'currency',
+      id: 'USD',
+      hlc: 9,
+      by: 'dev-a',
+      row: {'rate': '56.25', 'main': 0},
+    );
+    expect((await store.applyOps([op])).applied, 1);
+    final back = (await store.read('currency', 'USD'))!;
+    expect((back.hlc, back.by, back.content), (9, 'dev-a', op.content));
+    final row = (await db.select(db.currencies).getSingle());
+    expect((row.code, row.rate, row.main), ('USD', '56.25', false));
+  });
+
+  test('a currency ID that is not three letters is invalid', () async {
+    for (final id in ['usd', 'US', 'DOLLAR']) {
+      final r = await store.applyOps([
+        Op(table: 'currency', id: id, hlc: 9, by: 'a', row: currencyRow()),
+      ]);
+      expect(r.invalid, 1, reason: id);
+    }
+    expect(await db.select(db.currencies).get(), isEmpty);
+    await expectLater(
+      store.writeLocal([
+        LocalChange(table: 'currency', id: 'usd', row: currencyRow()),
+      ]),
+      throwsArgumentError,
+    );
+  });
+
   test('every table can be written and read', () async {
     final ops = [
       Op(table: 'account', id: 'a', hlc: 1, by: '', row: accountRow()),
@@ -375,6 +406,7 @@ void main() {
         deleted: true,
       ),
       Op(table: 'device', id: 'd1', hlc: 40, by: 'd', row: deviceRow()),
+      Op(table: 'currency', id: 'USD', hlc: 45, by: 'c', row: currencyRow()),
       Op(table: 'account', id: 'a1', hlc: 10, by: 'a', row: accountRow()),
     ];
 
@@ -383,7 +415,14 @@ void main() {
       final all = await store.allOps();
       expect(
         [for (final o in all) '${o.table}/${o.id}'],
-        ['account/a1', 'category/c1', 'device/d1', 'txn/t1', 'txn/t2'],
+        [
+          'account/a1',
+          'category/c1',
+          'currency/USD',
+          'device/d1',
+          'txn/t1',
+          'txn/t2',
+        ],
       );
       final byKey = {for (final o in rows) '${o.table}/${o.id}': o};
       for (final o in all) {

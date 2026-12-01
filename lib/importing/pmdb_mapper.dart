@@ -1,4 +1,5 @@
 import '../data/money.dart';
+import '../data/rates.dart';
 import '../sync/op.dart';
 import 'pmdb_reader.dart';
 
@@ -478,4 +479,51 @@ MappedTxns mapTransfers(List<Piece> pieces) {
     transfers: transfers,
     brokenTransfers: broken,
   );
+}
+
+final class MappedCurrencies {
+  const MappedCurrencies(this.ops, {this.withRate = 0, this.ratesSkipped = 0});
+  final List<Op> ops;
+
+  /// Currencies imported with a rate (the main one not counted).
+  final int withRate;
+
+  /// Rates that could not be read, imported as empty.
+  final int ratesSkipped;
+}
+
+final _one = RegExp(r'^1(\.0*)?$');
+
+/// One currency row per PocketMoney currency an imported account uses, with
+/// its rate as typed (the same direction as CoinBree's). The first with the
+/// rate 1, in file order, becomes the main currency.
+MappedCurrencies mapCurrencies(PmdbData data, Set<String> usedCodes) {
+  final ops = <Op>[];
+  final seen = <String>{};
+  var withRate = 0, skipped = 0, mainTaken = false;
+  for (final c in data.currencies) {
+    final code = c.code?.toUpperCase();
+    if (code == null ||
+        !_code.hasMatch(code) ||
+        !usedCodes.contains(code) ||
+        !seen.add(code)) {
+      continue;
+    }
+    final text = c.changeRate?.trim() ?? '';
+    final isMain = !mainTaken && _one.hasMatch(text);
+    mainTaken |= isMain;
+    final rate = isMain ? null : parseRate(text);
+    if (!isMain && rate == null) skipped++;
+    if (rate != null) withRate++;
+    ops.add(
+      Op(
+        table: 'currency',
+        id: code,
+        hlc: hlcFromPmDate(c.lastModificationDate),
+        by: importAuthor,
+        row: {'rate': rate?.text ?? '', 'main': isMain ? 1 : 0},
+      ),
+    );
+  }
+  return MappedCurrencies(ops, withRate: withRate, ratesSkipped: skipped);
 }

@@ -5,6 +5,7 @@ import 'package:coinbree/data/app_database.dart';
 import 'package:coinbree/data/backup_file.dart';
 import 'package:coinbree/security/backup_exclusion.dart';
 import 'package:coinbree/security/lock_controller.dart';
+import 'package:coinbree/security/migrating_secret_store.dart';
 import 'package:coinbree/security/secret_store.dart';
 import 'package:coinbree/startup.dart';
 
@@ -219,6 +220,23 @@ void main() {
     await s.dispose();
   });
 
+  test('the app chooses its secret store for the platform', () async {
+    // The test platform is not Linux: the secure store, never probed.
+    final c = await chooseAppSecretStore(tmp.path);
+    expect(c.inFile, isFalse);
+    expect(c.store, isA<MigratingSecretStore>());
+    final s = await startApp(
+      secrets: secrets,
+      folder: tmp.path,
+      secretsInFile: true,
+    );
+    expect(s.secretsInFile, isTrue);
+    await s.dispose();
+    final plain = await start();
+    expect(plain.secretsInFile, isFalse);
+    await plain.dispose();
+  });
+
   test('dispose closes the database', () async {
     final s = await start();
     await s.dispose();
@@ -284,7 +302,7 @@ void main() {
 
     test('on a desktop a second process is refused', () async {
       final p = await Process.start('dart', [
-        'run',
+        '--packages=test/support/no_packages.json',
         'test/support/hold_instance.dart',
         '${tmp.path}/instance.lock',
       ]);

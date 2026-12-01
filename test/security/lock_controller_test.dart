@@ -292,19 +292,22 @@ void main() {
     expect(heard, 4);
   });
 
-  test('turning the lock on needs a password only where nothing unlocks', () async {
-    await settings.set('lock_enabled', 'false');
-    auth.isAvailable = false;
-    final c = await controller();
-    expect(c.needsPasswordToTurnOn, isTrue);
-    await c.setEnabled(true);
-    await c.finishSetup('first-pass');
-    expect(c.needsPasswordToTurnOn, isFalse);
-    auth.isAvailable = true;
-    await password.clear();
-    await c.init();
-    expect(c.needsPasswordToTurnOn, isFalse);
-  });
+  test(
+    'turning the lock on needs a password only where nothing unlocks',
+    () async {
+      await settings.set('lock_enabled', 'false');
+      auth.isAvailable = false;
+      final c = await controller();
+      expect(c.needsPasswordToTurnOn, isTrue);
+      await c.setEnabled(true);
+      await c.finishSetup('first-pass');
+      expect(c.needsPasswordToTurnOn, isFalse);
+      auth.isAvailable = true;
+      await password.clear();
+      await c.init();
+      expect(c.needsPasswordToTurnOn, isFalse);
+    },
+  );
 
   test('changePassword stores the new one', () async {
     auth.isAvailable = false;

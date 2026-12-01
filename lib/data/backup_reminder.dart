@@ -1,4 +1,5 @@
 import 'app_database.dart';
+import 'backup_file.dart';
 import 'settings_store.dart';
 
 const _day = 86400000;
@@ -36,12 +37,16 @@ final class BackupReminder {
       int.tryParse(await settings.get(key) ?? '');
 
   Future<bool> due() async {
-    final r = await db.customSelect(
-      'SELECT (SELECT min(created_at) FROM txn WHERE deleted = 0) AS oldest, '
-      '(SELECT max(m) FROM (SELECT max(hlc) AS m FROM account '
-      'UNION ALL SELECT max(hlc) FROM category '
-      'UNION ALL SELECT max(hlc) FROM txn)) AS latest',
-    ).getSingle();
+    // Every table the backup file holds counts as data.
+    final latest = [
+      for (final t in backupTables) 'SELECT max(hlc) AS m FROM $t',
+    ].join(' UNION ALL ');
+    final r = await db
+        .customSelect(
+          'SELECT (SELECT min(created_at) FROM txn WHERE deleted = 0) AS '
+          'oldest, (SELECT max(m) FROM ($latest)) AS latest',
+        )
+        .getSingle();
     return shouldRemind(
       nowMs: nowMs(),
       lastBackupMs: await _int('last_backup_at'),

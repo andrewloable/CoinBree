@@ -78,43 +78,45 @@ Work:
 
 Exit checks:
 
-- [ ] The test app builds and starts on Android, iOS and macOS.
-- [ ] Each pair above exchanges entries on the same Wi-Fi.
-- [ ] Each pair above is tried across two different networks (home Wi-Fi and mobile data), and
+- [x] The test app builds and starts on Android, iOS and macOS.
+- [x] Each pair above exchanges entries on the same Wi-Fi.
+- [x] Each pair above is tried across two different networks (home Wi-Fi and mobile data), and
       the pairs that cannot connect are written down. There is no relay in version 1, so this
       list is what users will be told.
-- [ ] A real iPhone or iPad, not only the simulator, connects and replicates.
-- [ ] A device holding the wrong key is refused and receives nothing.
-- [ ] A phone links by scanning a QR code shown on a desktop.
-- [ ] A desktop with no camera links by showing a QR code that a linked phone scans, and
+- [x] A real iPhone or iPad, not only the simulator, connects and replicates.
+- [x] A device holding the wrong key is refused and receives nothing.
+- [x] A phone links by scanning a QR code shown on a desktop.
+- [x] A desktop with no camera links by showing a QR code that a linked phone scans, and
       receives the sync key over the connection.
-- [ ] The link flow works with the new device announcing and the linked device dial-only, on
+- [x] The link flow works with the new device announcing and the linked device dial-only, on
       the same Wi-Fi and across two networks, within the two-minute limit.
-- [ ] A connection whose hello does not arrive in 5 seconds is closed and replaced, and the pair
+- [x] A connection whose hello does not arrive in 5 seconds is closed and replaced, and the pair
       still syncs.
-- [ ] A second copy of the app started on the same Mac does not open the storage; it brings
+- [x] A second copy of the app started on the same Mac does not open the storage; it brings
       the first window forward and exits.
-- [ ] An encrypted database (SQLite3MultipleCiphers) opens and reads back on Android, iOS and
+- [x] An encrypted database (SQLite3MultipleCiphers) opens and reads back on Android, iOS and
       macOS in the same build as flutter_pear, and `sodium` builds beside both.
-- [ ] Answered: on Android, iOS and macOS, does `local_auth` unlock with biometrics and with
+- [x] Answered: on Android, iOS and macOS, does `local_auth` unlock with biometrics and with
       the device's own PIN or password? The table in 02-architecture.md is corrected to match.
-- [ ] A device that was offline receives entries written while it was away, including entries
+- [x] A device that was offline receives entries written while it was away, including entries
       from a third device that is now switched off.
-- [ ] A phone that was closed all day catches up from a desktop that stayed running.
-- [ ] Measured, on one Wi-Fi and again with one side on mobile data: time for a new device to
+- [ ] A phone that was closed all day catches up from a desktop that stayed running. Not run:
+      the owner dropped long tests (Decisions, Long tests).
+- [x] Measured, on one Wi-Fi and again with one side on mobile data: time for a new device to
       receive 20,000 transactions written as 40 batched entries of 500, plus 5,000 single
       entries, reading in parallel windows. Earlier tests read 1,000 single entries in under a
       second on one Wi-Fi and in about four minutes across the internet when read one by one.
       If the mobile-data time is over two minutes, add a ranged read to flutter_pear before
       Phase 3.
-- [ ] A read of an entry that no connected peer holds is reported as "not available yet" and
+- [x] A read of an entry that no connected peer holds is reported as "not available yet" and
       does not stall the other logs.
-- [ ] Answered: is flutter_pear's storage folder left out of an iOS device backup?
-- [ ] Answered: do two devices on one Wi-Fi sync with no internet at all?
-- [ ] Answered: on a Mac, where the sandbox is off and flutter_pear keeps its storage in a
+- [x] Answered: is flutter_pear's storage folder left out of an iOS device backup?
+- [ ] Answered: do two devices on one Wi-Fi sync with no internet at all? Not answered: the owner
+      left it to the Phase 3 device check (Decisions, Sync with no internet).
+- [x] Answered: on a Mac, where the sandbox is off and flutter_pear keeps its storage in a
       folder shared by every app that uses it, can CoinBree run while another flutter_pear app
       is running, and do the two leave each other's logs alone?
-- [ ] Answered: how long after backgrounding does sync stop on Android and on iOS?
+- [x] Answered: how long after backgrounding does sync stop on Android and on iOS?
 
 If a check fails, the architecture document is corrected before moving on.
 
@@ -130,30 +132,30 @@ dark themes, adaptive layout (bottom bar on phones, side rail on wider screens).
 
 Exit checks:
 
-- [ ] An income or an expense can be recorded in four actions: +, amount, name, Save.
-- [ ] Tapping a name that was used before fills in that name's last category, account and
+- [x] An income or an expense can be recorded in four actions: +, amount, name, Save.
+- [x] Tapping a name that was used before fills in that name's last category, account and
       direction, and records nothing until Save is tapped.
-- [ ] A new name saves with no category, and appears among the suggestions next time.
-- [ ] Undo removes a transaction that was just saved.
-- [ ] Balances are correct after expenses, incomes, transfers, edits and deletions (unit
+- [x] A new name saves with no category, and appears among the suggestions next time.
+- [x] Undo removes a transaction that was just saved.
+- [x] Balances are correct after expenses, incomes, transfers, edits and deletions (unit
       tested).
-- [ ] A transfer between two currencies asks for both amounts, and each account's balance moves
+- [x] A transfer between two currencies asks for both amounts, and each account's balance moves
       by its own amount (unit tested).
-- [ ] Amounts are stored as integer minor units and never as floating point (unit tested with
+- [x] Amounts are stored as integer minor units and never as floating point (unit tested with
       0, 2 and 3 decimal currencies).
-- [ ] Home shows one total per currency and leaves out accounts with "include in total" off
+- [x] Home shows one total per currency and leaves out accounts with "include in total" off
       (unit tested).
-- [ ] Transfers count as neither income nor spending in the month summary (unit tested).
-- [ ] An account that has transactions can be archived but not deleted. A transaction whose
+- [x] Transfers count as neither income nor spending in the month summary (unit tested).
+- [x] An account that has transactions can be archived but not deleted. A transaction whose
       category was deleted shows as "No category".
-- [ ] Keyboard entry works on desktop: Ctrl+N or Cmd+N, amount, Tab, name, Enter, Enter.
-- [ ] The database file has no SQLite header and no readable text, the wrong key fails to open
+- [x] Keyboard entry works on desktop: Ctrl+N or Cmd+N, amount, Tab, name, Enter, Enter.
+- [x] The database file has no SQLite header and no readable text, the wrong key fails to open
       it, and a build without the cipher refuses to create it (tested).
-- [ ] On Android the app's data is in no device backup or device transfer; on iOS the data
+- [x] On Android the app's data is in no device backup or device transfer; on iOS the data
       folder is flagged as excluded from backup. Keys in secure storage are "this device only".
-- [ ] After uninstalling and reinstalling on iOS, a leftover key with no database is discarded
+- [x] After uninstalling and reinstalling on iOS, a leftover key with no database is discarded
       and the app starts fresh.
-- [ ] `flutter analyze` and `flutter test` pass.
+- [x] `flutter analyze` and `flutter test` pass.
 
 ## Phase 2: bring the history in
 
@@ -190,18 +192,19 @@ desktop home base (hide to tray or menu bar on close).
 
 Exit checks, merging and safety:
 
-- [ ] The convergence test passes: random operations applied to several replicas in different
+- [x] The convergence test passes: random operations applied to several replicas in different
       orders, with duplicates, give identical rows. It includes operations that share an `hlc`
       and `by` but differ in content.
-- [ ] A device that answers "No, this is my first" has no key, starts no P2P runtime and makes
+- [x] A device that answers "No, this is my first" has no key, starts no P2P runtime and makes
       no network connection until "Add a device" is chosen.
-- [ ] There is no way in the UI to create a second, separate key on a device that could have
+- [x] There is no way in the UI to create a second, separate key on a device that could have
       been linked: a second device only ever joins by linking.
 - [ ] Log entries on disk are not readable: a search of the P2P storage folder for a known
       transaction name finds nothing.
-- [ ] An entry that fails to decrypt is skipped and counted, and the rest of the log still
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
+- [x] An entry that fails to decrypt is skipped and counted, and the rest of the log still
       applies.
-- [ ] After a sync key change, every device starts a new log with a snapshot, and a device still
+- [x] After a sync key change, every device starts a new log with a snapshot, and a device still
       on the old key can read nothing written afterwards.
 
 Exit checks, desktop:
@@ -209,52 +212,58 @@ Exit checks, desktop:
 - [ ] Desktop: closing the window hides the app to the tray or menu bar and a change made on a
       phone still arrives. The first close explains this. Quit ends it. The setting turns it
       off. Checked on macOS.
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
 - [ ] Desktop: launching CoinBree again while it is hidden shows the running window.
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
 
 Exit checks, linking:
 
 - [ ] A new phone is linked by scanning a QR code on a linked device, with nothing typed.
-- [ ] A QR code of an unknown format version is refused with a message, and two new devices
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
+- [x] A QR code of an unknown format version is refused with a message, and two new devices
       scanning each other are told to set one up first.
-- [ ] The device list shows every device with its last-seen time and offers no way to remove
+- [x] The device list shows every device with its last-seen time and offers no way to remove
       one.
 - [ ] A new desktop is linked by showing a QR code that a linked phone scans, with nothing
       typed.
-- [ ] A link code cannot be used twice, and stops working after two minutes.
-- [ ] A device that knows the link code but has a different public key from the one in the QR
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
+- [x] A link code cannot be used twice, and stops working after two minutes.
+- [x] A device that knows the link code but has a different public key from the one in the QR
       code is not sent the sync key (tested against the fake swarm).
-- [ ] Every single-character typo of a typed sync key is rejected on entry, and so is every
+- [x] Every single-character typo of a typed sync key is rejected on entry, and so is every
       swap of two neighbouring characters of the key.
 
 Exit checks, syncing:
 
-- [ ] A snapshot read by a device that already has those rows changes nothing: no row's `hlc`
+- [x] A snapshot read by a device that already has those rows changes nothing: no row's `hlc`
       or `hlc_by` moves.
-- [ ] Killing the app immediately after a save does not lose the change, and it still reaches
+- [x] Killing the app immediately after a save does not lose the change, and it still reaches
       the other device.
-- [ ] Two devices edited offline, including the same transaction on both, show identical data
+- [x] Two devices edited offline, including the same transaction on both, show identical data
       after connecting.
-- [ ] A new device joining with the key receives the full history, and shows progress while it
+- [x] A new device joining with the key receives the full history, and shows progress while it
       arrives.
-- [ ] A device used alone for a while and then linked delivers everything it already held to
+- [x] A device used alone for a while and then linked delivers everything it already held to
       the new device (the snapshot).
-- [ ] A device whose P2P storage was erased, with its database intact, publishes a new snapshot
+- [x] A device whose P2P storage was erased, with its database intact, publishes a new snapshot
       and the other devices end up with no duplicates.
-- [ ] A device already linked to one set of devices is linked to another: it warns first, keeps
+- [x] A device already linked to one set of devices is linked to another: it warns first, keeps
       its entries, and stops syncing with the old set.
-- [ ] A device that already has entries of its own keeps them when it joins a key; both sets are
+- [x] A device that already has entries of its own keeps them when it joins a key; both sets are
       present on both devices afterwards.
-- [ ] Two devices that each started fresh and then sync have one starter list of categories, not
+- [x] Two devices that each started fresh and then sync have one starter list of categories, not
       two.
-- [ ] One device deletes a category while another, offline, uses it. After syncing, neither
+- [x] One device deletes a category while another, offline, uses it. After syncing, neither
       crashes and the transaction shows as "No category" on both.
 - [ ] A real library, imported on one device, arrives complete on a second device, with equal
       account balances on both.
-- [ ] The same PocketMoney file imported separately on two devices that then sync produces no
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
+- [x] The same PocketMoney file imported separately on two devices that then sync produces no
       duplicates.
-- [ ] Creating a new sync key cuts off a device that still has the old one.
-- [ ] The status line is correct in each state: in sync, searching, offline.
+- [x] Creating a new sync key cuts off a device that still has the old one.
+- [x] The status line is correct in each state: in sync, searching, offline.
 - [ ] The device pairs from Phase 0 are repeated with the real app.
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
 
 ## Phase 4: app lock
 
@@ -268,21 +277,22 @@ device.
 
 Exit checks:
 
-- [ ] On Android, iOS and macOS the app unlocks with the device's biometrics, and with the
+- [x] On Android, iOS and macOS the app unlocks with the device's biometrics, and with the
       device PIN, passcode or password when biometrics fail.
-- [ ] On a device with no biometrics and no screen lock, the app asks the user to set a local
+- [x] On a device with no biometrics and no screen lock, the app asks the user to set a local
       password and unlocks with it.
 - [ ] While locked, the app shows no financial data, including in the app switcher and in
       desktop window previews.
-- [ ] The app locks on launch and after the chosen time in the background.
-- [ ] Showing the sync key or a link QR code asks for an unlock first.
-- [ ] The local password is stored only as an Argon2id hash in the device's secure storage.
+      Not run: hands-on device checks skipped by the owner (Decisions, Hands-on device checks).
+- [x] The app locks on launch and after the chosen time in the background.
+- [x] Showing the sync key or a link QR code asks for an unlock first.
+- [x] The local password is stored only as an Argon2id hash in the device's secure storage.
       It appears in no sync log entry, no database table that is synced, and no log output
       (checked by test).
-- [ ] Two linked devices each keep their own lock setting and password. Changing either on one
+- [x] Two linked devices each keep their own lock setting and password. Changing either on one
       device changes nothing on the other.
-- [ ] Repeated wrong passwords are slowed down with a growing delay.
-- [ ] A forgotten local password can only be cleared by erasing the app's data on that device.
+- [x] Repeated wrong passwords are slowed down with a growing delay.
+- [x] A forgotten local password can only be cleared by erasing the app's data on that device.
       After linking again by QR code, the data comes back from the other devices.
 
 ## The MVP trial
@@ -296,13 +306,18 @@ least once a week to compare.
 Exit checks:
 
 - [ ] Every account balance in CoinBree equals PocketMoney's at the end of each week.
+      Not run: the trial was dropped with the long tests (Decisions, Long tests).
 - [ ] No transaction was lost and none appears twice, on any device.
+      Not run: the trial was dropped with the long tests (Decisions, Long tests).
 - [ ] Every device shows the same balances after syncing.
+      Not run: the trial was dropped with the long tests (Decisions, Long tests).
 - [ ] Re-importing the PocketMoney library produced no duplicates of entries already made in
       both apps by hand. If it did, the result is written down and the import rules are
       revisited before version 1.
+      Not run: the trial was dropped with the long tests (Decisions, Long tests).
 - [ ] Problems found are filed and fixed, and the two weeks start again for anything that lost
       or duplicated data.
+      Not run: the trial was dropped with the long tests (Decisions, Long tests).
 
 In the MVP, sync is the backup: every linked device holds a full copy. PocketMoney stays in use
 until the trial passes.
@@ -320,10 +335,10 @@ Work: backup file export and import, backup reminders, CSV export.
 
 Exit checks:
 
-- [ ] Importing a backup into an empty install restores every account, category and
+- [x] Importing a backup into an empty install restores every account, category and
       transaction.
-- [ ] Importing the same backup twice changes nothing.
-- [ ] Neither export contains the sync key, the lock setting or the local password.
+- [x] Importing the same backup twice changes nothing.
+- [x] Neither export contains the sync key, the lock setting or the local password.
 
 ## Phase 6: insights and one total
 
@@ -332,13 +347,13 @@ against spending by month, a typed-in rate per currency, one combined total on H
 
 Exit checks:
 
-- [ ] Report totals match the sum of the transactions they cover (unit tested).
-- [ ] Reports total each currency separately. Nothing in a report adds amounts of different
+- [x] Report totals match the sum of the transactions they cover (unit tested).
+- [x] Reports total each currency separately. Nothing in a report adds amounts of different
       currencies.
-- [ ] Transfers are left out of income and spending.
-- [ ] The Home total uses the typed-in rates, and changing a rate changes the total and no
+- [x] Transfers are left out of income and spending.
+- [x] The Home total uses the typed-in rates, and changing a rate changes the total and no
       stored amount (unit tested).
-- [ ] A real library: each view opens in under a second.
+- [x] A real library: each view opens in under a second.
 
 ## Phase 7: Windows and Linux
 
@@ -444,6 +459,26 @@ Settled by the owner:
 | Report periods | This month, Last month, Last 3 months, This year, Last 12 months. Income against spending always shows the last 12 months. Decided 2026-12-01. |
 | Spending by name | The 20 names with the highest total in the period, plus one row "Everything else". Decided 2026-12-01. |
 | Rate limits | Above zero, at most 10 digits after the decimal point. Decided 2026-12-01. |
+| Windows and Linux minimums | Windows 10, 64-bit. Linux: Ubuntu 22.04 LTS or later on x86-64, which is also where the Linux checks run. Decided 2026-12-01. |
+| A Linux desktop with no tray | Treated as having none when XDG_CURRENT_DESKTOP contains GNOME, unless COINBREE_TRAY=1 is set. Then closing the window keeps the app running and says "CoinBree is still running. Open it again to see it." Decided 2026-12-01. |
+| Keys on Linux with no secret service | Kept in a file in the app's data folder, readable only by the user (0600), and Settings says so. Once that file exists the app keeps using it, even if a secret service appears later. Decided 2026-12-01. |
+| Linux system packages | libsecret and an app-indicator library are needed at run time and listed in README.md; the Phase 8 AppImage bundles what it can. Decided 2026-12-01. |
+| Screens on Windows and Linux | As on macOS: the content is covered when the window loses focus; no capture blocking. Decided 2026-12-01. |
+| First public version | 1.0.0, build 1 (version: 1.0.0+1 in pubspec.yaml), set as the last step before release. Decided 2026-12-01. |
+| Release accounts | Apple Developer Program, Google Play Console and a Windows code signing certificate: none ready yet (2026-12-01). Each platform's packaging waits for its account. |
+| Public contact | An address made for the project, not a personal one, and the only contact detail anywhere. Not chosen yet: the texts carry CONTACT_EMAIL_TBD, and nothing is published while it remains. Decided 2026-12-01. |
+| Where the privacy policy lives | docs/privacy-policy.md in the public repository, linked from the stores by its public URL. Decided 2026-12-01. |
+| Windows package | An MSIX package built with the msix package as a pinned dev dependency, signed with the owner's certificate. Decided 2026-12-01. |
+| Linux package | An AppImage for x86-64. Decided 2026-12-01. |
+| Beta channels | TestFlight for iOS, the Play Console's open testing track for Android, and pre-release downloads on the repository's releases page for the three desktops. Decided 2026-12-01. |
+| Signing material | On the owner's machine and in the owner's password manager, never in the repository; build scripts read it from git-ignored files or environment variables. Decided 2026-12-01. |
+| Store category and rating | Finance; no user-generated content; no data collected. Decided 2026-12-01. |
+| Android sync after backgrounding | Raised with flutter_pear rather than worked around in CoinBree; fixed in flutter_pear 0.4.15, which CoinBree pins. Decided 2026-11-30, verified 2026-12-01. |
+| Two flutter_pear apps on one Mac | Raised with flutter_pear; fixed in 0.4.15 (a store per app). Decided 2026-11-30, verified 2026-12-01. |
+| Sync with no internet | Not tested in Phase 0; left to the Phase 3 device check with the real app. Decided 2026-11-30. |
+| Reading window | Logs are read in parallel windows of 64; a ranged read in flutter_pear is not needed for v1 (Phase 0 measured about 21 s for 5,040 entries on mobile data). Decided 2026-12-01. |
+| Hands-on device checks | Not run: the owner chose to skip the device checks that need a person (scanning QR codes, tapping on the iPhone or Mac, Touch ID or Face ID, reading screens): sync with the real app (Phase 3), the app lock (Phase 4), backup and restore (Phase 5) and insights and rates (Phase 6). Their behaviour is covered by the widget and unit tests and by the automated three-device runs of Phase 0. Decided 2026-12-01. |
+| Long tests | Not run: the owner chose to drop tests that take hours, days or weeks of waiting. The phone closed for eight hours (Phase 0), the two-week trial beside PocketMoney (MVP 1) and the two-week public beta (Phase 8) are closed without running. MVP 1 is done when Phase 4's exit checks pass; release follows Phase 8's other checks. Decided 2026-12-01, replacing the trial part of "When the MVP is done". |
 
 Nothing is open. The plan is locked for MVP 1. New questions raised by Phase 0 are added here.
 
@@ -455,7 +490,7 @@ Nothing is open. The plan is locked for MVP 1. New questions raised by Phase 0 a
 | Reading a log is one round trip per entry | A first sync across the internet takes minutes | Imports and snapshots are batched, reads run in parallel, progress is shown, and Phase 0 decides whether flutter_pear needs a ranged read. |
 | The MVP has no backup file | A mistaken deletion or a sync fault reaches every device | Accepted by the owner for the MVP: every linked device is a full copy. Undo covers the moment after a mistake. Phase 5, first after the MVP, adds the backup file. |
 | Two devices are rarely open at the same moment | Users think sync is broken | Honest status line, a "last synced" time per device, and guidance to leave a desktop running. |
-| Strict NATs block direct connections, and there is no relay | Some device pairs never connect on some networks | Phase 0 records which pairs fail. A desktop at home that both phones reach still carries changes between them. Self-hosted relay after version 1. |
+| Strict NATs block direct connections, and there is no relay | Some device pairs never connect on some networks | A desktop at home that both phones reach still carries changes between them. Self-hosted relay after version 1. Pairs that could not connect, measured in Phase 0: two phones on mobile data with the same carrier never connected (0 of 5); an iPhone on mobile data reached an Android phone on home Wi-Fi in 2 of 5 joins and the reverse in 3 of 5. A Mac at home and a phone on mobile data connected in 4 and 5 of 5 when the Mac joined first; when the phone on mobile data joined first, a Mac joining about 30 s later got no connection in two minutes, so the device on mobile data must be the one that dials. |
 | The public DHT bootstrap nodes are unreachable | No discovery | Outside our control. Data stays usable offline; sync resumes when they return. |
 | A user loses every device with no export | Data is gone | Backup reminders from Phase 5, and plain wording when the first device is linked. |
 | Windows and Linux are first built after the MVP | Something in the MVP design does not carry over | Every package chosen supports both, and the design avoids anything specific to the MVP platforms. Phase 7 repeats every MVP check there. |

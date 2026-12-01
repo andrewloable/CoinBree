@@ -33,7 +33,7 @@ void main() {
   /// Starts the helper and returns it with its first output line.
   Future<(Process, String)> helper() async {
     final p = await Process.start('dart', [
-      'run',
+      '--packages=test/support/no_packages.json',
       'test/support/hold_instance.dart',
       path,
     ]);

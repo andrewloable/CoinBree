@@ -1,10 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'data/demo_data.dart';
 import 'security/device_auth.dart';
-import 'security/secure_secret_store.dart';
 import 'startup.dart';
 import 'sync/instance_activation.dart';
 import 'ui/start_gate.dart';
@@ -13,6 +14,10 @@ import 'ui/start_gate.dart';
 // Never read: keeping it referenced is the point.
 // ignore: unused_element
 InstanceClaim? _instance;
+
+const _demo = bool.fromEnvironment('COINBREE_DEMO');
+
+String _today() => DateTime.now().toIso8601String().substring(0, 10);
 
 Future<void> main() => runCoinBree();
 
@@ -30,13 +35,23 @@ Future<void> runCoinBree({DeviceAuth? auth}) async {
     await activateRunningInstance();
     exit(0);
   }
+  final folder = '${support.path}/coinbree';
+  final secrets = await chooseAppSecretStore(folder);
   runApp(
     StartGate(
-      start: startApp(
-        secrets: appSecretStore(),
-        folder: '${support.path}/coinbree',
-        auth: auth,
-      ),
+      start:
+          startApp(
+            secrets: secrets.store,
+            folder: folder,
+            auth: auth,
+            secretsInFile: secrets.inFile,
+          ).then((s) async {
+            // Invented data for store screenshots: debug builds only.
+            if (_demo && !kReleaseMode) {
+              await seedDemoData(s, today: _today());
+            }
+            return s;
+          }),
     ),
   );
 }

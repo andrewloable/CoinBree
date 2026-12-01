@@ -45,13 +45,19 @@ void main() {
     }
   });
 
-  test('same decimals', () => expect(convert(1000, 'USD', '56.25', 'PHP'), 56250));
+  test(
+    'same decimals',
+    () => expect(convert(1000, 'USD', '56.25', 'PHP'), 56250),
+  );
 
   test('from two decimals to none', () {
     expect(convert(1000, 'USD', '150', 'JPY'), 1500);
   });
 
-  test('from none to two', () => expect(convert(1500, 'JPY', '0.0067', 'USD'), 1005));
+  test(
+    'from none to two',
+    () => expect(convert(1500, 'JPY', '0.0067', 'USD'), 1005),
+  );
 
   test('from three decimals to two', () {
     expect(convert(1500, 'KWD', '3.25', 'USD'), 488);
@@ -67,7 +73,10 @@ void main() {
     expect(convert(-1500, 'KWD', '3.25', 'USD'), -488);
   });
 
-  test('zero converts to zero', () => expect(convert(0, 'USD', '56.25', 'PHP'), 0));
+  test(
+    'zero converts to zero',
+    () => expect(convert(0, 'USD', '56.25', 'PHP'), 0),
+  );
 
   test('a rate of 1 changes nothing when the decimals are equal', () {
     expect(convert(123456, 'USD', '1', 'EUR'), 123456);
@@ -76,8 +85,7 @@ void main() {
   test('large amounts stay exact', () {
     const m = 999999999999999;
     final exact =
-        (BigInt.from(m) * BigInt.from(10000000001) +
-            BigInt.from(5000000000)) ~/
+        (BigInt.from(m) * BigInt.from(10000000001) + BigInt.from(5000000000)) ~/
         BigInt.from(10000000000);
     expect(BigInt.from(convert(m, 'USD', '1.0000000001', 'EUR')), exact);
   });

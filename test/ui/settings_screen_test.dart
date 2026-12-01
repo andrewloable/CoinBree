@@ -20,11 +20,14 @@ void main() {
     AppTheme? theme,
     TargetPlatform? platform,
     bool? iosAnswer,
+    bool secretsInFile = false,
   }) async {
     tester.view.physicalSize = const Size(500, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    s = (await tester.runAsync(testServices))!;
+    s = (await tester.runAsync(
+      () => testServices(secretsInFile: secretsInFile),
+    ))!;
     if (theme != null) await tester.runAsync(() => s.settings.setTheme(theme));
     if (iosAnswer != null) {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -80,6 +83,21 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('with keys in a file the privacy note says so', (tester) async {
+    await open(tester, secretsInFile: true);
+    expect(find.text('Stored encrypted on this device'), findsOneWidget);
+    expect(
+      find.text(
+        'This desktop has no keyring service, so CoinBree keeps its keys in a '
+        'file beside the data, readable only by you. The encryption then '
+        'protects only against someone who copies the database alone.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining("secure storage."), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('on Android the backup tile says data is left out', (
     tester,
   ) async {
@@ -127,10 +145,12 @@ void main() {
   testWidgets('About shows the version', (tester) async {
     await open(tester);
     expect(
-      find.text('CoinBree collects nothing. No analytics, no ads, no server.'),
+      find.text(
+        'Version $appVersion. Collects nothing: no analytics, no ads, no '
+        'server.',
+      ),
       findsOneWidget,
     );
-    expect(find.text('Version $appVersion'), findsOneWidget);
     await close(tester);
   });
 }

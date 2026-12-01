@@ -79,6 +79,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('From '), findsOneWidget);
+    expect(find.text('Rates: 1'), findsOneWidget);
+    expect(find.textContaining('Rates that could not be read'), findsNothing);
     expect(await txnCount(tester), 0);
     expect(copyExists(), isFalse);
     await closeApp(tester, s);

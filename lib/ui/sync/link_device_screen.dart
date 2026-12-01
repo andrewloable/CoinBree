@@ -151,8 +151,7 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
   /// Showing a code lets another device link this one: it asks for an
   /// unlock first.
   Future<void> _showCode() async {
-    if (!await confirmUnlock(context, reason: 'Link this device') ||
-        !mounted) {
+    if (!await confirmUnlock(context, reason: 'Link this device') || !mounted) {
       return;
     }
     _startCode();

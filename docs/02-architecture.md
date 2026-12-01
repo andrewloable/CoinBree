@@ -4,9 +4,9 @@ Status: **locked for MVP 1 on 2026-11-28.** The MVP runs on Android, iOS and mac
 Linux follow in version 1, and what is written about them here is the design they will be built
 to. This is the intended design, checked against flutter_pear 0.4.14 as published
 on pub.dev and against what earlier real-device tests of flutter_pear (versions 0.4.11 to
-0.4.14) found. Statements that start "Measured" come from those tests. Items marked **Verify in
-Phase 0** are assumptions that the first spike must confirm before feature work starts (see
-[03-roadmap.md](03-roadmap.md)).
+0.4.14) found. Statements that start "Measured" come from those tests and from Phase 0, which
+checked every open assumption on real devices; its results are in
+[phase0-results.md](phase0-results.md).
 
 ## Stack
 
@@ -221,8 +221,10 @@ as a desktop. It reuses the handshake above with a throwaway key:
    the link code and its own public key (`pear.publicKey()`). It joins the topic derived from
    the link code with `acceptUnannounced: true`; this is the only topic it has.
 2. A linked device scans the QR code and joins the same topic as a dialler only
-   (`announce: false`), because it already has its sync topic joined. Whether this pairing of
-   one announcing and one dial-only side connects reliably: **Verify in Phase 0.**
+   (`announce: false`), because it already has its sync topic joined. Measured: one announcing
+   and one dial-only side connect; with a Mac and a phone on one Wi-Fi every link connection
+   arrived on the link swarm, 0.8 to 3.1 s from scan to key and 1.9 to 3.8 s from key to the
+   first successful handshake (iPhone and Android phone).
 3. The two run the proof handshake, using the link code in place of the sync key. A connection
    from the public key in the QR code is handled by the link flow whichever topic it arrives
    under, and is never given to the sync handshake, which would refuse it.
@@ -274,8 +276,10 @@ the new set, and it stops syncing with the old one. The app says so before doing
   knew a log's length but had not read its entries could not serve them.
 - **Entries are fetched many at a time, not one by one.** Measured: 1,000 entries read one after
   another took under a second on one Wi-Fi but about four minutes across the internet, because
-  each read is a round trip. CoinBree reads in parallel windows, and a ranged read in
-  flutter_pear is the proper fix (see "Known limits").
+  each read is a round trip. CoinBree reads in parallel windows of 64. Measured on a first
+  sync of 5,040 entries (8.5 MB) from a Mac: 4.9 s to an iPhone and 20.7 s to an Android phone
+  on one Wi-Fi, 21.5 s to an iPhone on mobile data, against 65 s and 113 s with one read at a
+  time. That is fast enough that v1 needs no ranged read (see "Known limits").
 - **A read can find nothing.** If no connected peer holds an entry, the read waits out its
   timeout. CoinBree treats that as "not available yet", moves on to the other logs, and tries
   again later.
@@ -405,19 +409,30 @@ exhaustively.
 
 - **Discovery uses the public Hyperswarm DHT.** There is no CoinBree server, but devices do need
   internet access to find each other, and they depend on the DHT's public bootstrap nodes run by
-  the Pear project. Whether two devices on the same Wi-Fi can sync with no internet at all:
-  **Verify in Phase 0.**
+  the Pear project. Not measured: whether two devices on the same Wi-Fi sync with no internet
+  at all (no network without internet could be arranged in Phase 0; the Phase 3 device check
+  covers it). Until then, assume internet is needed to find each other.
 - **Most home and mobile networks allow a direct connection** (hole punching). Measured on one
   home Wi-Fi and one mobile carrier: 60 of 60 attempts connected directly, in well under a
   second on the same Wi-Fi and in about 7 seconds across networks, including phone to phone on
   mobile data. Networks that randomise ports were not tested. Two devices that are both behind
   such strict NATs may fail to connect.
+- **Two phones away from home may not reach each other directly.** Measured across networks:
+  a Mac at home and a phone on mobile data connected in 4 and 5 of 5 joins (9 to 29 s); an
+  iPhone at home and an Android phone on mobile data in 3 of 5, the reverse in 2 of 5 (up to
+  54 s); two phones on mobile data with the same carrier in 0 of 5. The joining order matters: a
+  phone on mobile data that joined first was not reached by a Mac joining about 30 s later (no
+  connection in two minutes), while the Mac joining first connected 5 of 5, so the device on
+  mobile data is reached when it is the one that dials. Such phones sync through a
+  device both can reach, such as the Mac at home, which is why a desktop home base is part of
+  the MVP.
   flutter_pear supports a relay the user runs themselves (`Pear.setRelayKey`). CoinBree v1 ships
   with no relay. An advanced setting for a self-hosted relay is a later option.
 - **Both apps must be running.** On phones, flutter_pear suspends the P2P worklet about 20
-  seconds after the app goes to the background, and the OS may stop it sooner. Measured on a
-  real iPhone: the app was stopped about 30 seconds after going to the background. Desktops
-  have no such limit.
+  seconds after the app goes to the background, and the OS may stop it sooner. Measured with
+  flutter_pear 0.4.15: sync stopped 20 s (Android) and 22 s (iPhone) after the app left the
+  screen; on return the phones reconnected 1 to 3 s later and every entry written meanwhile
+  arrived at once. Desktops have no such limit.
 
 ## Security
 
@@ -453,8 +468,11 @@ The lock is a gate on the app's screens. It is part of the MVP.
 `local_auth` is called with device credentials allowed, so a failed fingerprint falls back to the
 device's own PIN or password and CoinBree never sees or stores it. `local_auth` has no Linux
 implementation. Any error from it, including "not implemented", counts as "this device cannot
-authenticate" and never as a crash. Exact coverage on macOS and Windows in the pinned version:
-**Verify in Phase 0.**
+authenticate" and never as a crash. Measured: on a Mac, Touch ID unlocks and a refused finger
+falls back to the login password; on an iPhone, Face ID unlocks and the passcode works instead;
+on an Android phone, a fingerprint or the PIN unlocks, and a phone with no screen lock reports no
+device unlock (`isDeviceSupported` false), so CoinBree uses its local password there. Windows
+is measured with Phase 7.
 
 **Choosing the mechanism.** At launch the app asks `local_auth` whether the device can
 authenticate. If yes, that is the lock, on by default. If no (Linux, or a device with no
@@ -530,9 +548,10 @@ records never reach Apple's or Google's servers:
 | iOS | The app's data folder is flagged as excluded from backup. |
 | All | Keys in secure storage are "this device only", so they are not carried by a backup or by keychain syncing. |
 
-Whether flutter_pear's own storage folder is also left out of an iOS backup: **Verify in
-Phase 0**, and flag it if not. Either way its contents are encrypted log entries whose key never
-leaves the device.
+flutter_pear's own storage folder on iOS. Measured: it is not left out of a backup by default
+(both it and the application support folder reported "excluded from backup: false"), so CoinBree
+sets the flag on it itself at every start. Either way its contents are encrypted log entries
+whose key never leaves the device.
 
 A restored or replaced phone therefore starts empty and is linked again by QR code. On iOS,
 keychain entries can outlive an uninstalled app; on first run the app discards any key it finds
@@ -616,9 +635,13 @@ covered (`flutter test --coverage`). The full rule is in 03-roadmap.md, "How the
   device's earlier history.
 - flutter_pear reads a log one entry at a time, and each read is a network round trip. Imports
   and snapshots are batched, so the expensive case is years of daily use, a few entries a day.
-  Reading in parallel windows makes a first sync across the internet tolerable; it is fast on
-  one Wi-Fi either way. The proper fix is a ranged read added to flutter_pear, planned in
-  Phase 0 from its measurement.
+  Reading in parallel windows of 64 makes a first sync of 5,000 entries take 5 to 21 s on one
+  Wi-Fi and about 21 s across the internet (measured in Phase 0), so v1 needs no ranged read.
+  One would help a library many times larger.
+- Two flutter_pear apps on one Mac shared one store up to flutter_pear 0.4.14, and the second
+  could not sync. Since 0.4.15, which CoinBree uses, each app has its own store.
+- A desktop app that is killed (not quit) can leave flutter_pear's runtime running, holding the
+  store, so the next start fails until that process ends. Reported to flutter_pear.
 - After a sync key change the old logs stay on disk, unreadable and unused, because flutter_pear
   has no call to delete a log. They are small. Removing them waits for that call.
 - A first sync shows progress ("Receiving 1,240 of 5,000") instead of an idle spinner, because

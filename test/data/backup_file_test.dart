@@ -62,9 +62,10 @@ void main() {
       op('account', 'acc-1', accountRow()),
     ];
     final json = jsonOf(encodeBackup(ops, created: created));
-    expect([for (final o in json['ops']! as List) (o as Map)['table']], [
-      'account',
-    ]);
+    expect(
+      [for (final o in json['ops']! as List) (o as Map)['table']],
+      ['account'],
+    );
   });
 
   test('the header is as specified', () {
@@ -102,13 +103,10 @@ void main() {
       expect(byId.keys.toSet(), {'acc-1', 'acc-2', 'cat-1', 'txn-1', 'txn-2'});
       for (final o in ops.where((o) => o.table != 'device')) {
         final b = byId[o.id]!;
-        expect((b.table, b.hlc, b.by, b.deleted, b.content), (
-          o.table,
-          o.hlc,
-          o.by,
-          o.deleted,
-          o.content,
-        ));
+        expect(
+          (b.table, b.hlc, b.by, b.deleted, b.content),
+          (o.table, o.hlc, o.by, o.deleted, o.content),
+        );
       }
     });
 
@@ -177,9 +175,41 @@ void main() {
     }
   });
 
+  test('a backup with a currency row is version 2 and round trips', () {
+    final ops = [
+      op('account', 'acc-1', accountRow()),
+      op('currency', 'USD', currencyRow()),
+    ];
+    final bytes = encodeBackup(ops, created: created);
+    expect(jsonOf(bytes)['coinbree_backup'], 2);
+    final back = decodeBackup(bytes);
+    expectSameOps(back.ops, ops);
+    expect(back.skipped, 0);
+  });
+
+  test('a backup without a currency row is still version 1', () {
+    final bytes = encodeBackup([
+      op('account', 'acc-1', accountRow()),
+    ], created: created);
+    expect(jsonOf(bytes)['coinbree_backup'], 1);
+  });
+
+  test('a version 3 backup is newer', () {
+    expect(
+      () => decodeBackup(text('{"coinbree_backup": 3, "ops": []}')),
+      throwsA(
+        isA<BackupFormatError>().having(
+          (e) => e.problem,
+          'problem',
+          BackupProblem.newerVersion,
+        ),
+      ),
+    );
+  });
+
   test('a newer backup version', () {
     expect(
-      () => decodeBackup(text('{"coinbree_backup": 2, "ops": []}')),
+      () => decodeBackup(text('{"coinbree_backup": 4, "ops": []}')),
       throwsA(
         isA<BackupFormatError>().having(
           (e) => e.problem,
@@ -216,9 +246,8 @@ void main() {
       isNull,
     );
     expect(
-      decodeBackup(
-        text('{"coinbree_backup": 1, "created": "soon", "ops": []}'),
-      ).created,
+      decodeBackup(text('{"coinbree_backup": 1, "created": "soon", "ops": []}'))
+          .created,
       isNull,
     );
   });

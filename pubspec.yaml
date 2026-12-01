@@ -48,7 +48,7 @@ dependencies:
   local_auth: 3.0.2
   flutter_secure_storage: 11.2.0
   # Pinned exactly: flutter_pear is pre-1.0, so any release may break the API.
-  flutter_pear: 0.4.14
+  flutter_pear: 0.4.15
   share_plus: 13.3.1
 
 dev_dependencies:
@@ -57,7 +57,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   # Pinned exactly: pre-1.0, released in step with flutter_pear.
-  flutter_pear_test: 0.4.14
+  flutter_pear_test: 0.4.15
   drift_dev: 2.35.3
   build_runner: 2.17.1
   # Generates QR images for the decoder test; the version qr_flutter uses.
@@ -91,6 +91,7 @@ flutter:
 
   assets:
     - branding/png/mark.png
+    - LICENSE
 
   # To add assets to your application, add an assets section, like this:
   # assets:

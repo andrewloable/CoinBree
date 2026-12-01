@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:coinbree/data/account_repository.dart';
 import 'package:coinbree/data/app_database.dart';
+import 'package:coinbree/data/rates.dart';
+import 'package:coinbree/data/currency_repository.dart';
 import 'package:coinbree/data/category_repository.dart';
 import 'package:coinbree/data/row_codec.dart';
 import 'package:coinbree/data/row_store.dart';
@@ -11,6 +13,7 @@ import 'package:coinbree/importing/importer.dart';
 import 'package:coinbree/importing/pmdb_reader.dart';
 import 'package:coinbree/sync/hlc.dart';
 import 'package:coinbree/sync/op.dart';
+import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -38,14 +41,17 @@ class Db {
   Future<List<Map<String, Object?>>> dump() async => [
     for (final t in rowColumns.keys)
       for (final r
-          in await db.customSelect('SELECT * FROM $t ORDER BY id').get())
+          in await db
+              .customSelect('SELECT * FROM $t ORDER BY ${keyColumn(t)}')
+              .get())
         {'table': t, ...r.data},
   ];
 
   Future<List<Op>> allOps() async => [
     for (final t in rowColumns.keys)
-      for (final r in await db.customSelect('SELECT id FROM $t').get())
-        (await store.read(t, r.read<String>('id')))!,
+      for (final r
+          in await db.customSelect('SELECT ${keyColumn(t)} AS k FROM $t').get())
+        (await store.read(t, r.read<String>('k')))!,
   ];
 
   Future<TxnRow?> txn(String id) =>
@@ -64,6 +70,75 @@ void main() {
   tearDown(() async {
     await d.db.close();
     tmp.deleteSync(recursive: true);
+  });
+
+  group('rates', () {
+    Future<List<(String, String, bool)>> currencyRows(Db x) async => [
+      for (final r in await (x.db.select(
+        x.db.currencies,
+      )..orderBy([(c) => OrderingTerm(expression: c.code)])).get())
+        (r.code, r.rate, r.main),
+    ];
+
+    test(
+      'the standard fixture imports its rates and the total uses them',
+      () async {
+        Std(path);
+        final s = await d.importer.run(path);
+        expect((s.currenciesWithRate, s.ratesSkipped), (1, 0));
+        expect(await currencyRows(d), [
+          ('PHP', '', true),
+          ('USD', '56.25', false),
+        ]);
+        final repo = CurrencyRepository(d.db, d.store, d.accounts);
+        final totals = {
+          for (final t in await d.accounts.watchTotals().first)
+            t.currency: t.totalMinor,
+        };
+        final t = (await repo.watchCombinedTotal().first)!;
+        expect(t.mainCurrency, 'PHP');
+        expect(t.withoutRate, isEmpty);
+        expect(
+          t.totalMinor,
+          totals['PHP']! +
+              convertMinor(
+                totals['USD']!,
+                from: 'USD',
+                rate: parseRate('56.25')!,
+                main: 'PHP',
+              ),
+        );
+      },
+    );
+
+    test('a rate changed in CoinBree survives a re-import', () async {
+      Std(path);
+      await d.importer.run(path);
+      await CurrencyRepository(d.db, d.store, d.accounts).setRate('USD', '60');
+      final again = await d.importer.run(path);
+      expect(again.willChange, 0);
+      expect((await currencyRows(d))[1], ('USD', '60', false));
+    });
+
+    test(
+      'two devices importing the same file agree on rates and main',
+      () async {
+        Std(path);
+        final other = Db();
+        addTearDown(other.db.close);
+        await d.importer.run(path);
+        await other.importer.run(path);
+        expect(await currencyRows(other), await currencyRows(d));
+        expect(
+          await CurrencyRepository(
+            other.db,
+            other.store,
+            other.accounts,
+          ).mainCurrency(),
+          'PHP',
+        );
+      },
+    );
   });
 
   test('the standard fixture imports as the mapping says', () async {

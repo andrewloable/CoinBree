@@ -60,6 +60,45 @@ void main() {
     expect(isValidRow('device', deviceToRow(device)), isTrue);
   });
 
+  test('a currency row has exactly the keys rate and main', () {
+    const c = CurrencyRow(
+      code: 'USD',
+      rate: '56.25',
+      main: true,
+      hlc: 1,
+      hlcBy: '',
+      deleted: false,
+    );
+    expect(currencyToRow(c), {'rate': '56.25', 'main': 1});
+    expect(currencyToRow(c).keys.toSet(), rowColumns['currency']!.keys.toSet());
+  });
+
+  test('isValidRow for currency', () {
+    expect(isValidRow('currency', currencyRow()), isTrue);
+    expect(isValidRow('currency', currencyRow(rate: '')), isTrue);
+    expect(isValidRow('currency', currencyRow(rate: '7')), isTrue);
+    expect(isValidRow('currency', currencyRow(rate: '0.${'1' * 10}')), isTrue);
+    for (final bad in [
+      currencyRow(rate: '1,5'),
+      currencyRow(rate: 'abc'),
+      currencyRow(rate: '1.${'1' * 11}'),
+      currencyRow(rate: '1.'),
+      currencyRow(rate: '-1'),
+      currencyRow(main: 2),
+      {'rate': '1'},
+    ]) {
+      expect(isValidRow('currency', bad), isFalse, reason: '$bad');
+    }
+  });
+
+  test('isValidId: a currency is three letters A to Z', () {
+    expect(isValidId('currency', 'USD'), isTrue);
+    for (final bad in ['usd', 'US', 'USDT', 'U1D', '']) {
+      expect(isValidId('currency', bad), isFalse, reason: bad);
+    }
+    expect(isValidId('txn', 'anything-1'), isTrue);
+  });
+
   test('booleans are written as 0 and 1', () {
     const a = AccountRow(
       id: 'a',

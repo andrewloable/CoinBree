@@ -28,6 +28,8 @@ final class ImportSummary {
     required this.lastDate,
     required this.willChange,
     required this.unchanged,
+    this.currenciesWithRate = 0,
+    this.ratesSkipped = 0,
   });
 
   final int accounts;
@@ -55,6 +57,11 @@ final class ImportSummary {
 
   /// Operations ignored because what is stored is the same or newer.
   final int unchanged;
+
+  /// Currencies brought with a typed-in rate, and rates that could not be
+  /// read.
+  final int currenciesWithRate;
+  final int ratesSkipped;
 }
 
 /// Imports a PocketMoney library through the one write path. Importing the
@@ -84,7 +91,11 @@ final class Importer {
     final basics = mapBasics(data, existing: existing);
     final pieces = mapPieces(data, basics);
     final txns = mapTransfers(pieces.pieces);
-    final mapped = [...basics.ops, ...txns.ops];
+    final currencies = mapCurrencies(
+      data,
+      basics.accountCurrency.values.toSet(),
+    );
+    final mapped = [...basics.ops, ...currencies.ops, ...txns.ops];
     final deletions = await _deletions(data, {for (final o in mapped) o.id});
     final result = await store.applyOps(
       [...mapped, ...deletions],
@@ -114,6 +125,8 @@ final class Importer {
       lastDate: dates.lastOrNull,
       willChange: result.applied,
       unchanged: result.ignored,
+      currenciesWithRate: currencies.withRate,
+      ratesSkipped: currencies.ratesSkipped,
     );
   }
 

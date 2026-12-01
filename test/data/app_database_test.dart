@@ -93,5 +93,5 @@ void main() {
     expect((a, b), (1, 2));
   });
 
-  test('the schema version is 1', () => expect(db.schemaVersion, 1));
+  test('the schema version is 2', () => expect(db.schemaVersion, 2));
 }

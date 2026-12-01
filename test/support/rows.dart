@@ -37,6 +37,11 @@ Map<String, Object?> txnRow({
   'created_at': 1795852800000,
 };
 
+Map<String, Object?> currencyRow({String rate = '56.25', int main = 0}) => {
+  'rate': rate,
+  'main': main,
+};
+
 Map<String, Object?> deviceRow({String name = 'Phone'}) => {
   'name': name,
   'platform': 'android',

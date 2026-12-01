@@ -9,7 +9,7 @@ class Std {
   }) {
     final f = PmdbFixture(path);
     final php = f.addCurrency(id: 'cPHP', code: 'PHP');
-    final usd = f.addCurrency(id: 'cUSD', code: 'USD');
+    final usd = f.addCurrency(id: 'cUSD', code: 'USD', changeRate: '56.25');
     f.addAccount(id: 'wallet', sqlId: 1, name: 'Wallet', currency: php);
     f.addAccount(
       id: 'bank',

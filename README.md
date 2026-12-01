@@ -74,10 +74,10 @@ itself restores nothing if every device is lost. Sync is built on
 | Platform | Minimum | When | Distribution planned |
 |---|---|---|---|
 | Android | Android 10 | MVP 1 | Play Store, APK |
-| iOS, iPadOS | To be confirmed | MVP 1 | App Store |
-| macOS | 10.15.4 | MVP 1 | Notarised download |
-| Windows | Windows 10 | Version 1 | Installer |
-| Linux | To be confirmed | Version 1 | AppImage |
+| iOS, iPadOS | iOS 15 | MVP 1 | App Store |
+| macOS | macOS 12 | MVP 1 | Notarised download |
+| Windows | Windows 10, 64-bit | Version 1 | Installer |
+| Linux | Ubuntu 22.04 LTS or later, x86-64 | Version 1 | AppImage |
 
 ## The plan
 
@@ -122,6 +122,8 @@ flutter test
 CoinBree collects nothing. There is no analytics, no telemetry, no update check and no server
 to send anything to. Your records are encrypted on each device, travel only between your own
 devices, and are excluded from iCloud and Google device backups.
+The full [privacy policy](docs/privacy-policy.md) says exactly what is stored, what is sent, and
+what the public network can see.
 
 If you work on this repository with your own finance files, keep them in `data/`. That folder is
 git-ignored, and real data must never be committed, used in tests or shown in screenshots.

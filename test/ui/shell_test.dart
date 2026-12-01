@@ -27,10 +27,47 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('bottom bar labels keep their size with large text', (
+    tester,
+  ) async {
+    // An iPhone with a larger text size: "Transactions" wrapped onto two
+    // lines and pushed its item out of line with the others. The bar's
+    // labels keep their normal size; the rest of the screen still scales.
+    // (The test font draws every letter as a square, so line counts here
+    // would not match a phone; the scaling is what the fix controls.)
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await open(tester, const Size(390, 844));
+    double scaleOf(Finder f) =>
+        MediaQuery.textScalerOf(tester.element(f)).scale(10) / 10;
+    for (final t in ['Home', 'Transactions', 'Insights', 'Settings']) {
+      final label = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(t),
+      );
+      expect(scaleOf(label), 1.0, reason: t);
+    }
+    expect(scaleOf(find.text('Total')), 1.6, reason: 'Home still scales');
+    await close(tester);
+  });
+
   testWidgets('a wide window has a side rail', (tester) async {
     await open(tester, const Size(1000, 800));
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the shell has four destinations, in order', (tester) async {
+    await open(tester, const Size(400, 800));
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(
+      [for (final d in bar.destinations) (d as NavigationDestination).label],
+      ['Home', 'Transactions', 'Insights', 'Settings'],
+    );
+    await tester.tap(find.text('Insights'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Insights'), findsOneWidget);
     await close(tester);
   });
 

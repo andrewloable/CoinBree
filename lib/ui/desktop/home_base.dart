@@ -114,11 +114,32 @@ class _HomeBaseState extends State<HomeBase> with WindowListener, TrayListener {
       linked: _linked,
       keepRunning: await _s.settings.keepRunning(),
       explained: await _s.settings.closeExplained(),
+      // ponytail: macOS only today; Windows and Linux are wired in Phase 7
+      // with desktopHasTray.
+      hasTray: true,
     );
     switch (action) {
       case CloseAction.quit:
         await _quit();
       case CloseAction.hide:
+        await windowManager.hide();
+      case CloseAction.hideAndSay:
+        if (!mounted) return;
+        // No tray to find it in: said every time, before the window goes.
+        await showDialog<void>(
+          context: context,
+          builder: (d) => AlertDialog(
+            content: const Text(
+              'CoinBree is still running. Open it again to see it.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(d),
+                child: const Text('OK'),
+              ),
+            ],
+          ),
+        );
         await windowManager.hide();
       case CloseAction.explainThenHide:
         if (!mounted) return;

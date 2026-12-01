@@ -105,6 +105,8 @@ class _ImportScreenState extends State<ImportScreen> {
     if (s.brokenTransfers > 0)
       'Transfers whose other side was missing, imported as ordinary '
           'transactions: ${s.brokenTransfers}',
+    if (s.ratesSkipped > 0)
+      'Rates that could not be read, left empty: ${s.ratesSkipped}',
     if (s.multiSplit > 0)
       'Transactions that had several parts, imported as one transaction per '
           'part: ${s.multiSplit}',
@@ -127,6 +129,7 @@ class _ImportScreenState extends State<ImportScreen> {
           'Transactions: ${s.expenses} expenses, ${s.incomes} incomes, '
           '${s.transfers} transfers',
         ),
+        Text('Rates: ${s.currenciesWithRate}'),
         if (s.firstDate != null)
           Text('From ${_date(s.firstDate!)} to ${_date(s.lastDate!)}'),
         const SizedBox(height: 16),

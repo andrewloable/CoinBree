@@ -68,6 +68,23 @@ class Txn extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// Version 1 (schema version 2). The code is the row's identity; rate is
+/// canonical decimal text (main-currency units per one unit), or empty when
+/// none is typed in; main marks the main currency.
+@DataClassName('CurrencyRow')
+class Currencies extends Table {
+  @override
+  String get tableName => 'currency';
+  TextColumn get code => text()();
+  TextColumn get rate => text()();
+  BoolColumn get main => boolean()();
+  IntColumn get hlc => integer()();
+  TextColumn get hlcBy => text()();
+  BoolColumn get deleted => boolean()();
+  @override
+  Set<Column> get primaryKey => {code};
+}
+
 @DataClassName('DeviceRow')
 class Devices extends Table {
   @override

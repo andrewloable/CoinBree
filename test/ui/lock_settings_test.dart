@@ -105,10 +105,7 @@ void main() {
       await tap(tester, find.text('Add a device'));
       expect(find.byType(QrImageView), findsNothing);
       expect(find.widgetWithText(AppBar, 'Add a device'), findsNothing);
-      expect(
-        await tester.runAsync(() => s.secrets.read(syncKeyName)),
-        isNull,
-      );
+      expect(await tester.runAsync(() => s.secrets.read(syncKeyName)), isNull);
       await close(tester);
     });
 
@@ -236,10 +233,9 @@ void main() {
       expect(find.text('Wrong password.'), findsOneWidget);
       await tap(tester, find.text('Cancel'));
       expect(find.byType(AlertDialog), findsNothing);
-      Future<bool> verify(String p) async =>
-          (await tester.runAsync(
-            () async => LocalPassword(s.secrets, await loadSodium()).verify(p),
-          ))!;
+      Future<bool> verify(String p) async => (await tester.runAsync(
+        () async => LocalPassword(s.secrets, await loadSodium()).verify(p),
+      ))!;
       expect(await verify('first-pass'), isTrue);
 
       await tap(tester, find.text('Change password'));

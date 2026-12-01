@@ -31,17 +31,18 @@ Future<AppServices> testServices({
   DeviceAuth? auth,
   bool lock = false,
   int Function()? nowMs,
+  bool secretsInFile = false,
 }) async {
   final tmp = Directory.systemTemp.createTempSync('coinbree-ui-');
   final s = await startApp(
     secrets: MemorySecretStore(),
     folder: tmp.path,
-    nowMs:
-        nowMs ?? () => DateTime.utc(2026, 11, 28, 12).millisecondsSinceEpoch,
+    nowMs: nowMs ?? () => DateTime.utc(2026, 11, 28, 12).millisecondsSinceEpoch,
     portFactory:
         portFactory ??
         () async => RpcP2pPort(FakeBareWorklet(hub: FakeSwarmHub())),
     auth: auth ?? (FakeDeviceAuth()..isAvailable = false),
+    secretsInFile: secretsInFile,
   );
   if (!lock) await s.lock.setEnabled(false);
   if (!firstRun) {

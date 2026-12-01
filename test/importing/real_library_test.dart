@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:coinbree/data/account_repository.dart';
 import 'package:coinbree/data/app_database.dart';
 import 'package:coinbree/data/money.dart';
+import 'package:coinbree/data/reports.dart';
 import 'package:coinbree/data/row_store.dart';
 import 'package:coinbree/importing/importer.dart';
 import 'package:coinbree/importing/pmdb_mapper.dart';
@@ -16,6 +17,50 @@ import 'package:flutter_test/flutter_test.dart';
 /// one. It prints counts only: never a name, amount, date or ID.
 void main() {
   final path = Platform.environment['COINBREE_PMDB'];
+  test(
+    'each Insights view answers in under a second on a real library',
+    () async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final store = RowStore(
+        db,
+        HlcClock(nowMs: () => DateTime.now().millisecondsSinceEpoch),
+      );
+      await Importer(db, store).run(path!);
+      final reports = Reports(db);
+      final latest =
+          (await db
+                  .customSelect(
+                    'SELECT max(date) AS d FROM txn WHERE deleted = 0',
+                  )
+                  .getSingle())
+              .read<String>('d');
+      var slowest = 0;
+      var views = 0;
+      for (final c in await reports.currencies()) {
+        for (final view in <Future<Object> Function()>[
+          () =>
+              reports.spendingByCategory(c, ReportPeriod.last12Months, latest),
+          () => reports.spendingByName(c, ReportPeriod.last12Months, latest),
+          () => reports.incomeAgainstSpending(c, latest),
+        ]) {
+          final w = Stopwatch()..start();
+          await view();
+          slowest = w.elapsedMilliseconds > slowest
+              ? w.elapsedMilliseconds
+              : slowest;
+          views++;
+          expect(w.elapsedMilliseconds, lessThan(1000));
+        }
+      }
+      // ignore: avoid_print
+      print('Insights views timed: $views, slowest: $slowest ms');
+    },
+    skip: path == null
+        ? 'set COINBREE_PMDB to the path of a real PocketMoney library'
+        : false,
+  );
+
   test(
     'a real library balances',
     () async {

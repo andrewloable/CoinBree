@@ -2,8 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/account_repository.dart';
+import '../../data/balance_correction.dart';
 import '../../data/money.dart';
 import '../app_scope.dart';
+import '../entry/pickers.dart' show todayIso;
 import '../first_run/first_run_screen.dart' show typeLabel;
 
 final _code = RegExp(r'^[A-Z]{3}$');
@@ -119,6 +121,39 @@ class _AccountFormState extends State<AccountForm> {
     if (mounted) Navigator.pop(context);
   }
 
+  /// The user enters what the account really holds; one transaction for the
+  /// difference makes the recorded balance agree.
+  Future<void> _correct(AccountView a) async {
+    final s = AppScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final recorded = (await s.accounts.byId(a.id))?.balanceMinor ?? 0;
+    if (!mounted) return;
+    final actual = await showDialog<int>(
+      context: context,
+      builder: (_) => _CorrectDialog(currency: a.currency, recorded: recorded),
+    );
+    if (actual == null) return;
+    final id = await BalanceCorrection(
+      s.accounts,
+      s.txns,
+      today: todayIso,
+    ).correct(a.id, actual);
+    messenger.showSnackBar(
+      id == null
+          ? const SnackBar(content: Text('The balance was already right.'))
+          : SnackBar(
+              content: Text(
+                'Added a balance adjustment of '
+                '${formatAmount(actual - recorded, a.currency)}.',
+              ),
+              action: SnackBarAction(
+                label: 'Undo',
+                onPressed: () => s.txns.delete(id),
+              ),
+            ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final a = _a;
@@ -182,6 +217,11 @@ class _AccountFormState extends State<AccountForm> {
           if (a != null) ...[
             const SizedBox(height: 8),
             OutlinedButton(
+              onPressed: () => _correct(a),
+              child: const Text('Correct the balance'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
               onPressed: _archive,
               child: Text(a.archived ? 'Unarchive' : 'Archive'),
             ),
@@ -209,4 +249,67 @@ class _UpperCase extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue _, TextEditingValue v) =>
       v.copyWith(text: v.text.toUpperCase());
+}
+
+/// Minor units for text with an optional leading minus, or null.
+int? _signedMinor(String text, String currency) {
+  final t = text.trim();
+  final negative = t.startsWith('-');
+  final v = parseAmount(negative ? t.substring(1) : t, decimalsFor(currency));
+  return v == null ? null : (negative ? -v : v);
+}
+
+class _CorrectDialog extends StatefulWidget {
+  const _CorrectDialog({required this.currency, required this.recorded});
+
+  final String currency;
+  final int recorded;
+
+  @override
+  State<_CorrectDialog> createState() => _CorrectDialogState();
+}
+
+class _CorrectDialogState extends State<_CorrectDialog> {
+  final _actual = TextEditingController();
+
+  @override
+  void dispose() {
+    _actual.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = _signedMinor(_actual.text, widget.currency);
+    return AlertDialog(
+      title: const Text('Correct the balance'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Recorded: ${formatAmount(widget.recorded, widget.currency)}'),
+          TextField(
+            controller: _actual,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Actual balance'),
+            keyboardType: const TextInputType.numberWithOptions(
+              decimal: true,
+              signed: true,
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: value == null ? null : () => Navigator.pop(context, value),
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
 }

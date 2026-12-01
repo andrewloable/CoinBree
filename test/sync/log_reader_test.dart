@@ -158,11 +158,31 @@ void main() {
 
   test('a newer entry version stops the log and asks for an update', () async {
     final log = logOf(5);
-    log.entries[2] = cipher.seal(utf8.encode('{"v":2,"ops":[]}'));
+    log.entries[2] = cipher.seal(utf8.encode('{"v":3,"ops":[]}'));
     final o = await reader().catchUp('peer', log);
     expect(await cursor('peer'), 2);
     expect(o.updateNeeded, isTrue);
     expect(await rows(), 2);
+  });
+
+  test('a version 2 entry is applied', () async {
+    const cur = Op(
+      table: 'currency',
+      id: 'USD',
+      hlc: 7,
+      by: 'peer',
+      row: {'rate': '56.25', 'main': 0},
+    );
+    final o = await reader().catchUp(
+      'peer',
+      MemoryLog([
+        entry([txn('t1'), cur]),
+      ]),
+    );
+    expect(o.updateNeeded, isFalse);
+    expect(await cursor('peer'), 1);
+    expect(await store.read('currency', 'USD'), isNotNull);
+    expect(await rows(), 1);
   });
 
   test('an operation from a clock far ahead is applied and flagged', () async {

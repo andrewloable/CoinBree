@@ -123,7 +123,7 @@ final class RowStore {
     // In a dry run, the versions that would have been written.
     final pending = <String, Op>{};
     for (final op in ops) {
-      if (!isValidRow(op.table, op.row)) {
+      if (!isValidRow(op.table, op.row) || !isValidId(op.table, op.id)) {
         invalid++;
         continue;
       }
@@ -157,7 +157,7 @@ final class RowStore {
 
   Future<void> _write(Op op) async {
     final cols = rowColumns[op.table]!.keys.toList();
-    final names = ['id', ...cols, 'hlc', 'hlc_by', 'deleted'];
+    final names = [keyColumn(op.table), ...cols, 'hlc', 'hlc_by', 'deleted'];
     final values = [
       op.id,
       ...cols.map((c) => op.row[c]),
@@ -179,7 +179,7 @@ final class RowStore {
     var published = false;
     final ops = await db.transaction(() async {
       for (final c in changes) {
-        if (!isValidRow(c.table, c.row)) {
+        if (!isValidRow(c.table, c.row) || !isValidId(c.table, c.id)) {
           throw ArgumentError('not a valid ${c.table} row');
         }
       }
@@ -212,7 +212,7 @@ final class RowStore {
     if (cols == null) return null;
     final r = await db
         .customSelect(
-          'SELECT * FROM $table WHERE id = ?',
+          'SELECT * FROM $table WHERE ${keyColumn(table)} = ?',
           variables: [Variable.withString(id)],
         )
         .getSingleOrNull();
@@ -221,7 +221,7 @@ final class RowStore {
 
   static Op _toOp(String table, Map<String, Object?> d) => Op(
     table: table,
-    id: d['id'] as String,
+    id: d[keyColumn(table)]! as String,
     hlc: d['hlc'] as int,
     by: d['hlc_by'] as String,
     deleted: d['deleted'] == 1,
@@ -233,7 +233,9 @@ final class RowStore {
   Future<List<Op>> allOps() async {
     final ops = <Op>[];
     for (final table in rowColumns.keys.toList()..sort()) {
-      final rows = db.customSelect('SELECT * FROM $table ORDER BY id');
+      final rows = db.customSelect(
+        'SELECT * FROM $table ORDER BY ${keyColumn(table)}',
+      );
       for (final r in await rows.get()) {
         ops.add(_toOp(table, r.data));
       }

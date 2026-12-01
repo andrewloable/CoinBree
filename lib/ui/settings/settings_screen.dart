@@ -7,8 +7,10 @@ import '../../sync/sync_status.dart';
 import '../../version.dart';
 import '../app_scope.dart';
 import '../sync/sync_screen.dart';
+import 'about_screen.dart';
 import 'accounts_screen.dart';
 import 'categories_screen.dart';
+import 'currencies_screen.dart';
 import 'export_screen.dart';
 import 'import_screen.dart';
 import 'lock_settings_screen.dart';
@@ -54,6 +56,11 @@ class SettingsScreen extends StatelessWidget {
             leading: const Icon(Icons.download_outlined),
             title: const Text('Import from PocketMoney'),
             onTap: () => _push(context, const ImportScreen()),
+          ),
+          ListTile(
+            leading: const Icon(Icons.currency_exchange),
+            title: const Text('Currencies and rates'),
+            onTap: () => _push(context, const CurrenciesScreen()),
           ),
           ListTile(
             leading: const Icon(Icons.save_alt_outlined),
@@ -106,12 +113,17 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           _heading(context, 'Privacy'),
-          const ListTile(
-            leading: Icon(Icons.lock_outline),
-            title: Text('Stored encrypted on this device'),
+          ListTile(
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Stored encrypted on this device'),
             subtitle: Text(
-              "The database is encrypted with a key kept in this device's "
-              'secure storage.',
+              s.secretsInFile
+                  ? 'This desktop has no keyring service, so CoinBree keeps '
+                        'its keys in a file beside the data, readable only by '
+                        'you. The encryption then protects only against '
+                        'someone who copies the database alone.'
+                  : "The database is encrypted with a key kept in this "
+                        "device's secure storage.",
             ),
           ),
           _BackupTile(folder: s.folder),
@@ -125,11 +137,14 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           _heading(context, 'About'),
-          const ListTile(
-            title: Text(
-              'CoinBree collects nothing. No analytics, no ads, no server.',
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('About CoinBree'),
+            subtitle: const Text(
+              'Version $appVersion. Collects nothing: no analytics, no ads, '
+              'no server.',
             ),
-            subtitle: Text('Version $appVersion'),
+            onTap: () => _push(context, const AboutScreen()),
           ),
         ],
       ),

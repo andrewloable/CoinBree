@@ -395,4 +395,87 @@ void main() {
       'category',
     ]);
   });
+
+  group('mapCurrencies', () {
+    const stamp = '2026-11-01 10:00:00';
+    PmCurrency c(String id, String? code, Object? rate) => PmCurrency(
+      id: id,
+      code: code,
+      changeRate: rate as String?,
+      lastModificationDate: stamp,
+    );
+
+    MappedCurrencies cur(List<PmCurrency> cs, Set<String> used) {
+      final m = mapCurrencies(data(currencies: cs), used);
+      for (final o in m.ops) {
+        expect(isValidRow(o.table, o.row), isTrue, reason: '${o.id} ${o.row}');
+        expect(isValidId(o.table, o.id), isTrue, reason: o.id);
+        expect(
+          (o.table, o.by, o.hlc),
+          ('currency', importAuthor, hlcFromPmDate(stamp)),
+        );
+      }
+      return m;
+    }
+
+    Map<String, (String, Object?)> rows(MappedCurrencies m) => {
+      for (final o in m.ops) o.id: (o.row['rate']! as String, o.row['main']),
+    };
+
+    test('a rate is imported in canonical form', () {
+      final m = cur(
+        [c('C1', 'PHP', '1'), c('C2', 'usd', '56.50')],
+        {'PHP', 'USD'},
+      );
+      expect(rows(m)['USD'], ('56.5', 0));
+      expect(m.withRate, 1);
+    });
+
+    test('the currency with rate 1 becomes the main currency', () {
+      final m = cur(
+        [c('C1', 'USD', '56.5'), c('C2', 'PHP', '1.00'), c('C3', 'EUR', '61')],
+        {'PHP', 'USD', 'EUR'},
+      );
+      expect(rows(m), {'USD': ('56.5', 0), 'PHP': ('', 1), 'EUR': ('61', 0)});
+    });
+
+    test('two currencies with rate 1: the first is main', () {
+      final m = cur(
+        [c('C1', 'PHP', '1'), c('C2', 'EUR', '1.0')],
+        {'PHP', 'EUR'},
+      );
+      expect(rows(m), {'PHP': ('', 1), 'EUR': ('1', 0)});
+    });
+
+    test('a currency no account uses is not imported', () {
+      final m = cur([c('C1', 'PHP', '1'), c('C2', 'USD', '56')], {'PHP'});
+      expect(rows(m).keys, ['PHP']);
+    });
+
+    test('a rate that does not parse is left empty and counted', () {
+      final m = cur(
+        [
+          c('C1', 'PHP', '1'),
+          c('C2', 'USD', 'abc'),
+          c('C3', 'EUR', ''),
+          c('C4', 'JPY', '0'),
+          c('C5', 'GBP', null),
+        ],
+        {'PHP', 'USD', 'EUR', 'JPY', 'GBP'},
+      );
+      expect(m.ratesSkipped, 4);
+      expect(m.withRate, 0);
+      for (final code in ['USD', 'EUR', 'JPY', 'GBP']) {
+        expect(rows(m)[code], ('', 0), reason: code);
+      }
+    });
+
+    test('a code that is not three letters is left out', () {
+      final m = cur(
+        [c('C1', 'PHP', '1'), c('C2', 'DOLLAR', '56'), c('C3', null, '2')],
+        {'PHP', 'DOLLAR'},
+      );
+      expect(rows(m).keys, ['PHP']);
+    });
+  });
 }

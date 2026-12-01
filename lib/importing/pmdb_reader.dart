@@ -4,10 +4,19 @@ import 'package:sqlite3/sqlite3.dart';
 // after the reader is pure code. Every ID is opaque text.
 
 final class PmCurrency {
-  const PmCurrency({required this.id, this.lastModificationDate, this.code});
+  const PmCurrency({
+    required this.id,
+    this.lastModificationDate,
+    this.code,
+    this.changeRate,
+  });
   final String id;
   final String? lastModificationDate;
   final String? code;
+
+  /// As typed, in main-currency units per one unit; text even when the file
+  /// stores a number.
+  final String? changeRate;
 }
 
 final class PmAccount {
@@ -139,7 +148,7 @@ final class PmdbFormatError implements Exception {
 
 /// The tables and the columns read from each.
 const _columns = <String, List<String>>{
-  'ICCurrency': ['ID', 'lastModificationDate', 'code'],
+  'ICCurrency': ['ID', 'lastModificationDate', 'code', 'changeRate'],
   'ICAccount': [
     'sqlID', 'ID', 'lastModificationDate', 'name', 'type', 'currency', //
     'includedInTotal', 'hidden', 'number', 'index',
@@ -209,6 +218,11 @@ PmdbData readPmdb(String path) {
           id: id,
           lastModificationDate: r['lastModificationDate'] as String?,
           code: r['code'] as String?,
+          changeRate: switch (r['changeRate']) {
+            final String s => s,
+            final num n => '$n',
+            _ => null,
+          },
         ),
       ),
       accounts: read(

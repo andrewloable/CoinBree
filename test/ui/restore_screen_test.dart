@@ -84,9 +84,7 @@ void main() {
   }
 
   Future<List<String>> accountNames(WidgetTester tester) async => [
-    for (final a in (await tester.runAsync(
-      () => s.accounts.watchAll().first,
-    ))!)
+    for (final a in (await tester.runAsync(() => s.accounts.watchAll().first))!)
       a.name,
   ];
 
@@ -155,7 +153,7 @@ void main() {
     file = Uint8List.fromList(utf8.encode('{"hello": 1}'));
     await tap(tester, find.text('Choose file'));
     expect(find.text('That file is not a CoinBree backup.'), findsOneWidget);
-    file = Uint8List.fromList(utf8.encode('{"coinbree_backup": 2, "ops": []}'));
+    file = Uint8List.fromList(utf8.encode('{"coinbree_backup": 3, "ops": []}'));
     await tap(tester, find.text('Choose file'));
     expect(
       find.text(

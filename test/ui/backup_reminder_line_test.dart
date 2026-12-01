@@ -116,9 +116,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('the line never covers or disables the + button', (
-    tester,
-  ) async {
+  testWidgets('the line never covers or disables the + button', (tester) async {
     await start(tester, later: 15 * day);
     final add = find.byTooltip('Add');
     final lineRect = tester.getRect(find.byType(BackupReminderLine));

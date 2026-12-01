@@ -35,6 +35,11 @@ Map<String, Object?> txnToRow(TxnRow r) => {
   'created_at': r.createdAt,
 };
 
+Map<String, Object?> currencyToRow(CurrencyRow r) => {
+  'rate': r.rate,
+  'main': _b(r.main),
+};
+
 Map<String, Object?> deviceToRow(DeviceRow r) => {
   'name': r.name,
   'platform': r.platform,
@@ -72,7 +77,18 @@ const rowColumns = <String, Map<String, _Col>>{
     'created_at': _Col.int,
   },
   'device': {'name': _Col.text, 'platform': _Col.text},
+  'currency': {'rate': _Col.text, 'main': _Col.bool},
 };
+
+/// The column that holds a synced table's identity: an operation's id.
+String keyColumn(String table) => table == 'currency' ? 'code' : 'id';
+
+final _currencyCode = RegExp(r'^[A-Z]{3}$');
+final _storedRate = RegExp(r'^(\d+(\.\d{1,10})?)?$');
+
+/// A currency's identity is its three-letter code.
+bool isValidId(String table, String id) =>
+    table != 'currency' || _currencyCode.hasMatch(id);
 
 final _date = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
@@ -91,6 +107,7 @@ bool isValidRow(String table, Map<String, Object?> row) {
   for (final e in cols.entries) {
     if (!row.containsKey(e.key) || !_typed(e.value, row[e.key])) return false;
   }
+  if (table == 'currency') return _storedRate.hasMatch(row['rate'] as String);
   if (table != 'txn') return true;
   final kind = row['kind'];
   final amount = row['amount_minor'] as int;

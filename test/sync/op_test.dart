@@ -106,6 +106,48 @@ void main() {
     expect(wins(10, 'b', o.content), isFalse);
   });
 
+  test('an entry with a currency operation is version 2', () {
+    const cur = Op(
+      table: 'currency',
+      id: 'USD',
+      hlc: 3,
+      by: 'a',
+      row: {'rate': '56.25', 'main': 0},
+    );
+    const acc = Op(table: 'account', id: 'a1', hlc: 2, by: 'a', row: {});
+    Map<String, Object?> json(List<Op> ops) =>
+        jsonDecode(utf8.decode(encodeEntry(ops))) as Map<String, Object?>;
+    expect(json([acc, cur])['v'], 2);
+    expect(json([acc])['v'], 1, reason: 'an entry without one is version 1');
+    expect(maxEntryVersion, 2);
+    final d = decodeEntry(encodeEntry([acc, cur]));
+    expect((d.ops.length, d.newerVersion, d.skipped), (2, false, 0));
+    final v1 = decodeEntry(encodeEntry([acc]));
+    expect((v1.ops.length, v1.newerVersion), (1, false));
+  });
+
+  test('version 3 is reported as newer', () {
+    final d = decodeEntry(Uint8List.fromList(utf8.encode('{"v":3,"ops":[]}')));
+    expect(d.newerVersion, isTrue);
+  });
+
+  test('an MVP reader would stop at a version 2 entry', () {
+    // The MVP build's decodeEntry reports newerVersion for any v above 1 and
+    // stops its log there (its maxEntryVersion was 1), so a currency
+    // operation is never skipped past: the cursor waits until that device is
+    // updated. Here the check is the version a currency entry carries.
+    const cur = Op(
+      table: 'currency',
+      id: 'EUR',
+      hlc: 3,
+      by: 'a',
+      row: {'rate': '', 'main': 1},
+    );
+    final v = (jsonDecode(utf8.decode(encodeEntry([cur]))) as Map)['v'] as int;
+    const mvpMaxEntryVersion = 1;
+    expect(v > mvpMaxEntryVersion, isTrue);
+  });
+
   test('encodeEntry and decodeEntry round trip', () {
     final ops = [op(id: '1'), op(id: '2', deleted: true), op(id: '3')];
     final d = decodeEntry(encodeEntry(ops));
@@ -151,7 +193,7 @@ void main() {
   });
 
   test('decodeEntry reports a newer version', () {
-    final d = decodeEntry(bytes({'v': 2, 'ops': []}));
+    final d = decodeEntry(bytes({'v': maxEntryVersion + 1, 'ops': []}));
     expect(d.ops, isEmpty);
     expect(d.skipped, 0);
     expect(d.newerVersion, isTrue);

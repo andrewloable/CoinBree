@@ -396,26 +396,26 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_pear
-      sha256: "89a46ef8e0efe85251b2a8f01811ddf96b2d7923f3146034edb04233f002513e"
+      sha256: "2702b3aab62c7ad38656f0da86b5527c2456bff13feb525526e8d7eb4847f38f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.14"
+    version: "0.4.15"
   flutter_pear_bare:
     dependency: transitive
     description:
       name: flutter_pear_bare
-      sha256: eff8b1f3f52b81973f416113dbe73f030219e2741f943ee48e1ad0a0272536c6
+      sha256: "5dad7e9b51c8260ad9189d66683c0209c1b1cc89845faef6fd2f814e481a6e67"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.14"
+    version: "0.4.15"
   flutter_pear_test:
     dependency: "direct dev"
     description:
       name: flutter_pear_test
-      sha256: "60c78c7ef5c2bce1f331b2169d3aa3359ce3ffa302a947407109c8a2b9b405a4"
+      sha256: "7ce9439a222516e26dffee16f3d513c149d2e80a3487d7d8636f890fe32e6b74"
       url: "https://pub.dev"
     source: hosted
-    version: "0.4.14"
+    version: "0.4.15"
   flutter_plugin_android_lifecycle:
     dependency: transitive
     description:

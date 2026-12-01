@@ -7,7 +7,7 @@ import 'package:coinbree/sync/op.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const tables = ['account', 'category', 'txn', 'device'];
+const tables = ['account', 'category', 'txn', 'device', 'currency'];
 
 String word(Random r) => String.fromCharCodes(
   List.generate(1 + r.nextInt(6), (_) => 97 + r.nextInt(26)),
@@ -43,14 +43,20 @@ Map<String, Object?> randomRow(String table, Random r) => switch (table) {
             'date': '2026-11-${10 + r.nextInt(18)}',
             'created_at': r.nextInt(1000), //
           },
+  'currency' => {
+    'rate': r.nextBool() ? '' : '${1 + r.nextInt(99)}.${r.nextInt(10)}',
+    'main': r.nextInt(2),
+  },
   _ => {'name': word(r), 'platform': r.nextBool() ? 'ios' : 'android'},
 };
 
 List<Op> generate(Random r) => List.generate(300, (_) {
-  final table = tables[r.nextInt(4)];
+  final table = tables[r.nextInt(tables.length)];
   return Op(
     table: table,
-    id: 'id${r.nextInt(12)}',
+    id: table == 'currency'
+        ? ['PHP', 'USD', 'EUR'][r.nextInt(3)]
+        : 'id${r.nextInt(12)}',
     hlc: r.nextInt(10),
     by: ['', 'a', 'b'][r.nextInt(3)],
     row: randomRow(table, r),
@@ -62,7 +68,11 @@ Future<List<List<Map<String, Object?>>>> dump(AppDatabase db) async => [
   for (final t in tables)
     [
       for (final row
-          in await db.customSelect('SELECT * FROM $t ORDER BY id').get())
+          in await db
+              .customSelect(
+                'SELECT * FROM $t ORDER BY ${t == 'currency' ? 'code' : 'id'}',
+              )
+              .get())
         row.data,
     ],
 ];

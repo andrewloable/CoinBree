@@ -6,6 +6,7 @@ import '../../security/lock_controller.dart';
 import '../app_scope.dart';
 import '../entry/entry_sheet.dart';
 import '../home/home_screen.dart';
+import '../insights/insights_screen.dart';
 import '../settings/settings_screen.dart';
 import '../transactions/transactions_screen.dart';
 
@@ -15,6 +16,7 @@ const railWidth = 600.0;
 const _destinations = [
   (label: 'Home', icon: Icons.home_outlined),
   (label: 'Transactions', icon: Icons.receipt_long_outlined),
+  (label: 'Insights', icon: Icons.insights_outlined),
   (label: 'Settings', icon: Icons.settings_outlined),
 ];
 
@@ -100,7 +102,12 @@ class _AppShellState extends State<AppShell> {
   Widget _layout(BuildContext context) {
     final body = IndexedStack(
       index: _index,
-      children: const [HomeScreen(), TransactionsScreen(), SettingsScreen()],
+      children: const [
+        HomeScreen(),
+        TransactionsScreen(),
+        InsightsScreen(),
+        SettingsScreen(),
+      ],
     );
     final add = FloatingActionButton(
       tooltip: 'Add',
@@ -111,13 +118,21 @@ class _AppShellState extends State<AppShell> {
       return Scaffold(
         body: body,
         floatingActionButton: add,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: _go,
-          destinations: [
-            for (final d in _destinations)
-              NavigationDestination(icon: Icon(d.icon), label: d.label),
-          ],
+        // Four labels share a phone's width: with a large system text size
+        // "Transactions" wrapped onto two lines and pushed its item out of
+        // line. The bar's labels keep their normal size (there is no room to
+        // grow on a phone, and the icons carry the meaning); everything else
+        // on screen follows the text size in full.
+        bottomNavigationBar: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.0,
+          child: NavigationBar(
+            selectedIndex: _index,
+            onDestinationSelected: _go,
+            destinations: [
+              for (final d in _destinations)
+                NavigationDestination(icon: Icon(d.icon), label: d.label),
+            ],
+          ),
         ),
       );
     }

@@ -21,7 +21,16 @@ final class DatabaseKeyError implements Exception {
 }
 
 @DriftDatabase(
-  tables: [Accounts, Categories, Txn, Devices, SyncCursors, Outbox, Settings],
+  tables: [
+    Accounts,
+    Categories,
+    Txn,
+    Devices,
+    SyncCursors,
+    Outbox,
+    Settings,
+    Currencies,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   @visibleForTesting
@@ -83,9 +92,14 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
-  MigrationStrategy get migration =>
-      MigrationStrategy(onCreate: (m) => m.createAll());
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      // Version 2 (CoinBree version 1) adds the synced currency table.
+      if (from < 2) await m.createTable(currencies);
+    },
+  );
 }

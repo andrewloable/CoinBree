@@ -13,12 +13,8 @@ import 'package:material_ui/material_ui.dart';
 import '../support/test_app.dart';
 
 /// The day testServices runs on (2026-11-28, 12:00 UTC), in local time.
-String today() => DateTime.utc(
-  2026,
-  11,
-  28,
-  12,
-).toLocal().toIso8601String().substring(0, 10);
+String today() =>
+    DateTime.utc(2026, 11, 28, 12).toLocal().toIso8601String().substring(0, 10);
 
 void main() {
   late AppServices s;
@@ -114,7 +110,10 @@ void main() {
     expect(saved.single.$1, 'coinbree-backup-${today()}.json');
     expect(saved.single.$3, 'application/json');
     final content = decodeBackup(saved.single.$2);
-    expect(content.ops.where((o) => o.table == 'txn').single.row['name'], 'Lunch');
+    expect(
+      content.ops.where((o) => o.table == 'txn').single.row['name'],
+      'Lunch',
+    );
     expect(content.ops.where((o) => o.table == 'account'), hasLength(1));
     await closeApp(tester, s);
   });

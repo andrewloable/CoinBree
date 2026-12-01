@@ -208,7 +208,10 @@ void main() {
         id: 'odd',
         hlc: 50,
         by: 'dev-a',
-        row: {...accountRow(name: 'Odd'), 'currency': '=1+1'},
+        row: {
+          ...accountRow(name: 'Odd'),
+          'currency': '=1+1',
+        },
       ),
     ]);
     await expense('On odd', account: 'odd', date: '2026-11-28');

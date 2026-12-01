@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/account_repository.dart';
+import '../../data/currency_repository.dart';
 import '../../data/money.dart';
 import '../../data/txn_queries.dart';
 import '../app_scope.dart';
 import '../entry/entry_sheet.dart';
 import '../entry/pickers.dart';
 import '../first_run/first_run_screen.dart' show typeLabel;
+import '../settings/currencies_screen.dart';
 import '../sync/sync_status_line.dart';
 import 'backup_reminder_line.dart';
 import '../widgets/txn_tile.dart';
@@ -41,20 +43,42 @@ class HomeScreen extends StatelessWidget {
           SyncStatusLine(status: s.engine.status),
           const BackupReminderLine(),
           _heading(context, 'Total'),
-          StreamBuilder(
-            stream: s.accounts.watchTotals(),
+          // One total in the main currency; a currency with no rate is
+          // listed under it with its own amount, never counted at 1.
+          StreamBuilder<CombinedTotal?>(
+            stream: s.currencies.watchCombinedTotal(),
             builder: (context, snap) {
-              final totals = snap.data ?? const <CurrencyTotal>[];
-              if (totals.isEmpty) {
+              final t = snap.data;
+              if (t == null) {
                 return const ListTile(title: Text('No accounts in the total'));
               }
               return Column(
                 children: [
-                  for (final t in totals)
+                  ListTile(
+                    title: Text(
+                      formatAmount(t.totalMinor, t.mainCurrency),
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                  for (final w in t.withoutRate)
                     ListTile(
-                      title: Text(
-                        formatAmount(t.totalMinor, t.currency),
-                        style: Theme.of(context).textTheme.headlineSmall,
+                      title: Text(formatAmount(w.totalMinor, w.currency)),
+                      subtitle: const Text('no rate'),
+                    ),
+                  if (t.withoutRate.isNotEmpty)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: TextButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => const CurrenciesScreen(),
+                            ),
+                          ),
+                          child: const Text('Add rates'),
+                        ),
                       ),
                     ),
                 ],

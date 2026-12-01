@@ -5,6 +5,12 @@ import 'dart:typed_data';
 /// The most operations one log entry may hold.
 const maxOpsPerEntry = 500;
 
+/// The newest entry version this build reads. An entry holding a currency
+/// operation is version 2: a build that knows only version 1 stops there
+/// and asks for an update, instead of moving its cursor past rows it cannot
+/// store.
+const maxEntryVersion = 2;
+
 /// A change to a row as it travels between devices: the whole row after the
 /// change, with the hlc of that change and the device that made it. The JSON
 /// key names and [content] are a wire format shared by every device.
@@ -116,7 +122,7 @@ Uint8List encodeEntry(List<Op> ops) {
   return Uint8List.fromList(
     utf8.encode(
       jsonEncode({
-        'v': 1,
+        'v': ops.any((o) => o.table == 'currency') ? 2 : 1,
         'ops': [for (final o in ops) o.toJson()],
       }),
     ),
@@ -142,9 +148,11 @@ DecodedEntry decodeEntry(Uint8List bytes) {
   }
   if (json is! Map) return _skippedEntry;
   final v = json['v'];
-  if (v is int && v > 1) return const DecodedEntry([], newerVersion: true);
+  if (v is int && v > maxEntryVersion) {
+    return const DecodedEntry([], newerVersion: true);
+  }
   final ops = json['ops'];
-  if (v != 1 || ops is! List || ops.length > maxOpsPerEntry) {
+  if (v is! int || v < 1 || ops is! List || ops.length > maxOpsPerEntry) {
     return _skippedEntry;
   }
   final out = <Op>[];

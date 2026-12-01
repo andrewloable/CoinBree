@@ -5,7 +5,7 @@ import 'package:sqlite3/sqlite3.dart';
 final class PmdbFixture {
   PmdbFixture(String path) : _db = sqlite3.open(path) {
     _db.execute('''
-      CREATE TABLE ICCurrency (ID TEXT, lastModificationDate TEXT, code TEXT);
+      CREATE TABLE ICCurrency (ID TEXT, lastModificationDate TEXT, code TEXT, changeRate);
       CREATE TABLE ICAccount (sqlID INTEGER PRIMARY KEY, ID TEXT,
         lastModificationDate TEXT, name TEXT, type TEXT, currency TEXT,
         includedInTotal INTEGER, hidden INTEGER, number TEXT, "index" INTEGER);
@@ -28,13 +28,20 @@ final class PmdbFixture {
 
   static const stamp = '2026-11-01 10:00:00';
 
+  /// [changeRate] may be text, a number, or null.
   String addCurrency({
     String? id,
     String code = 'PHP',
     String? modified = stamp,
+    Object? changeRate = '1',
   }) {
     final i = id ?? _id('cur');
-    _db.execute('INSERT INTO ICCurrency VALUES (?, ?, ?)', [i, modified, code]);
+    _db.execute('INSERT INTO ICCurrency VALUES (?, ?, ?, ?)', [
+      i,
+      modified,
+      code,
+      changeRate,
+    ]);
     return i;
   }
 

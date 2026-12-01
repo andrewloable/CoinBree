@@ -149,6 +149,22 @@ void main() {
       expect(await reminder.due(), isTrue);
     });
 
+    test('a rate typed in after a backup counts as a change', () async {
+      await add();
+      now += 20 * day;
+      await reminder.recordBackup();
+      now += 31 * day;
+      expect(await reminder.due(), isFalse);
+      await store.writeLocal([
+        const LocalChange(
+          table: 'currency',
+          id: 'USD',
+          row: {'rate': '56.25', 'main': 0},
+        ),
+      ]);
+      expect(await reminder.due(), isTrue);
+    });
+
     test('snooze hides it for 7 days', () async {
       await add();
       now += 20 * day;

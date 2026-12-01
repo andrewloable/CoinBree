@@ -51,14 +51,25 @@ void main() {
       );
     });
 
-    test('ui, spike and generated files are not gated', () {
+    test('ui and generated files are not gated', () {
       expect(
         coverageFailures(
           lcov: '',
-          libFiles: ['lib/ui/x.dart', 'lib/spike/y.dart', 'lib/data/z.g.dart'],
+          libFiles: ['lib/ui/x.dart', 'lib/data/z.g.dart'],
           exclusions: {},
         ),
         isEmpty,
+      );
+    });
+
+    test('the spike folder has no exception any more', () {
+      expect(
+        coverageFailures(
+          lcov: '',
+          libFiles: ['lib/spike/y.dart'],
+          exclusions: {},
+        ),
+        isNotEmpty,
       );
     });
 

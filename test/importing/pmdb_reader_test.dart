@@ -140,6 +140,23 @@ void main() {
     expect(() => readPmdb(path), missing('ICTransactionSplit'));
   });
 
+  test('changeRate is read, as text when stored as a number', () {
+    f.addCurrency(code: 'USD', changeRate: '56.25');
+    f.addCurrency(code: 'EUR', changeRate: 61.5);
+    f.addCurrency(code: 'JPY', changeRate: null);
+    f.close();
+    expect(
+      [for (final c in readPmdb(path).currencies) c.changeRate],
+      ['56.25', '61.5', null],
+    );
+  });
+
+  test('a file without the changeRate column is reported', () {
+    f.dropColumn('ICCurrency', 'changeRate');
+    f.close();
+    expect(() => readPmdb(path), missing('ICCurrency.changeRate'));
+  });
+
   test('a missing column is reported', () {
     f.dropColumn('ICAccount', 'includedInTotal');
     f.close();

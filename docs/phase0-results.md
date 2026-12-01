@@ -69,9 +69,11 @@ Decisions).
 
 ### Storage folders
 
-- **Mac:** flutter_pear keeps its store in `~/Library/Application Support/flutter_pear/pear-corestore`.
-  That folder is shared by every flutter_pear app, not kept inside CoinBree's own folder
-  (`~/Library/Application Support/tech.loable.coinbree`).
+- **Mac:** since flutter_pear 0.4.15 the store is in CoinBree's own folder,
+  `~/Library/Application Support/tech.loable.coinbree/flutter_pear/pear-corestore`. Before that
+  it was `~/Library/Application Support/flutter_pear/pear-corestore`, shared by every flutter_pear
+  app; that folder now holds only the shared `bare` runtime cache (and an old store that is no
+  longer used).
 - **iPhone and iOS Simulator:** `flutter_pear/pear-corestore` is inside the app's own
   Application Support folder.
 - **Android phone:** `pear-corestore` is inside the app's own `files` folder, which Android
@@ -245,6 +247,12 @@ came 4.3 s later and all five entries had arrived 4.5 s after Join.
 iPhone's app closed, the Android phone and the Mac wrote five entries each. When the iPhone joined
 again, all ten arrived, the last 4.9 s after Join.
 
+**Again on flutter_pear 0.4.15, 2026-12-01**, Mac, Android phone and iPhone on one Wi-Fi, started
+from empty stores and synced once. With the iPhone's app closed, the Android phone and the Mac
+wrote five entries each. When the iPhone joined, all ten arrived, the last 5.4 s after Join. A
+freshly installed iPhone app first has to be allowed to find devices on the local network; until
+then it cannot reach the other two on the same Wi-Fi.
+
 ## Entries passed on by another device
 
 **iOS Simulator, Mac and iPhone on one key, 2026-11-29.** The Simulator stood in for the third
@@ -258,6 +266,10 @@ entries; once the Mac showed them, the Android phone's app was closed. The iPhon
 connection was the Mac (`hello ok` from macOS), and all five Android entries arrived. So yes:
 the Mac served the Android phone's entries while that phone was off.
 
+**Again on flutter_pear 0.4.15, 2026-12-01.** Same steps: with the Android phone's app closed, the
+iPhone joined, its only connection was the Mac (`hello ok` 13.2 s after Join), and the Android
+phone's five entries arrived within 0.15 s of it.
+
 ## Entry not available yet
 
 **Seen on the Android phone, 2026-11-30, without being set up on purpose.** During the
@@ -270,6 +282,20 @@ available yet, and the other logs keep arriving.
 
 It was not produced by hand on purpose: in the deliberate runs, a device that learned another log's
 length had read its entries within the same second.
+
+**Produced on purpose on flutter_pear 0.4.15, 2026-12-01.** With the Mac running, the Android phone
+wrote three entries and its app was stopped the moment the Mac logged the connection. On the
+second try the Mac had read two of the three and knew of the third. Then only the Mac and the
+iPhone were opened, the Mac writing an entry every 5 s. The Mac logged `<log> #21: not available
+yet` every 25 s; the iPhone, which learned that log's length from the Mac, logged the same for
+#21; meanwhile the iPhone received the Mac's four new entries and the Android entries the Mac
+held. The missing entry stalled nothing else.
+
+## Phone closed all day
+
+Not run. The owner chose on 2026-12-01 not to run long tests (see "Long tests" in the roadmap's
+Decisions). Catching up after a shorter absence is shown under Offline catch-up and Sync after
+backgrounding.
 
 ## Sync after backgrounding
 
@@ -300,6 +326,21 @@ grown, but no working connection came back. Leaving the topic and joining it aga
 process helped once in two runs; in run 4 the rejoin did not finish while the app was in the
 background. A fresh start of the app connects within seconds every time. Followed up in the bug
 "on Android, sync does not come back after the app returns from the background".
+
+**Fixed with flutter_pear 0.4.15 (checked 2026-12-01), with no rejoin in the app.** flutter_pear
+now suspends and resumes Hyperswarm itself. Same steps, the Mac writing an entry every 10 s, the
+phone in the background for three minutes, Android phone and Mac on the same Wi-Fi:
+
+| Run | Back in front | `hello ok` | Entries written while away |
+|---|---|---|---|
+| 1 | 16:07:06 | 16:07:07.98, about 1 s later | all 16 by 16:07:08.98 |
+| 2 | 17:22:31 | 17:22:34.32, about 3 s later | all arrived at once, then the live ones |
+
+The spike's rejoin setting is no longer needed.
+
+The iPhone still catches up on 0.4.15: with the Mac writing every 10 s, another app was brought to
+the front for two minutes; the spike's swarm suspended 22 s later (the 20 s linger), and after the
+return `hello ok` came 2.1 s later and every entry written meanwhile arrived.
 
 ## Pairs across two networks
 
@@ -401,4 +442,22 @@ After both runs the spike's own log still had the length it was given (2 entries
 shared store folder under Storage folders above: on a Mac every flutter_pear app opens the same
 `flutter_pear/pear-corestore`, and the first one holds it. Followed up in the bug "on a Mac,
 CoinBree cannot sync while another flutter_pear app is running".
+
+**Fixed with flutter_pear 0.4.15 (checked 2026-12-01): each app now has a store of its own.** The
+same two orders were run again on the Mac, the spike on its own with a new key:
+
+| Order | The spike | The other app |
+|---|---|---|
+| Other app first, then the spike | opens its own log and joins; no `STORAGE_UNAVAILABLE` | keeps running, worklet attached |
+| The spike first, then the other app | opens its own log and joins | starts, worklet attached, no storage error |
+
+With no partner device running the spike reported no peer connection after joining, as expected.
+Syncing with a phone beside another flutter_pear app was then checked too: with the other app
+running first, the spike joined, reached `hello ok` with the Android phone and its new entries
+arrived there, the other app kept running with no error, and the spike's own log kept every entry
+it had and grew by the ones written.
+
+One more finding on the way: when a desktop app is killed (not quit), its `bare` runtime keeps
+running and holds the app's store, so the next start fails with `STORAGE_UNAVAILABLE` until that
+process ends. Reported to flutter_pear.
 

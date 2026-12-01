@@ -28,8 +28,7 @@ bool _gated(String p) =>
     p.startsWith('lib/') &&
     p.endsWith('.dart') &&
     !p.endsWith('.g.dart') &&
-    !p.startsWith('lib/ui/') &&
-    !p.startsWith('lib/spike/');
+    !p.startsWith('lib/ui/');
 
 /// One message per problem, sorted.
 List<String> coverageFailures({

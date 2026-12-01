@@ -3051,6 +3051,409 @@ class SettingsCompanion extends UpdateCompanion<SettingRow> {
   }
 }
 
+class $CurrenciesTable extends Currencies
+    with TableInfo<$CurrenciesTable, CurrencyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CurrenciesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rateMeta = const VerificationMeta('rate');
+  @override
+  late final GeneratedColumn<String> rate = GeneratedColumn<String>(
+    'rate',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mainMeta = const VerificationMeta('main');
+  @override
+  late final GeneratedColumn<bool> main = GeneratedColumn<bool>(
+    'main',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("main" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _hlcMeta = const VerificationMeta('hlc');
+  @override
+  late final GeneratedColumn<int> hlc = GeneratedColumn<int>(
+    'hlc',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hlcByMeta = const VerificationMeta('hlcBy');
+  @override
+  late final GeneratedColumn<String> hlcBy = GeneratedColumn<String>(
+    'hlc_by',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [code, rate, main, hlc, hlcBy, deleted];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'currency';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CurrencyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('rate')) {
+      context.handle(
+        _rateMeta,
+        rate.isAcceptableOrUnknown(data['rate']!, _rateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_rateMeta);
+    }
+    if (data.containsKey('main')) {
+      context.handle(
+        _mainMeta,
+        main.isAcceptableOrUnknown(data['main']!, _mainMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mainMeta);
+    }
+    if (data.containsKey('hlc')) {
+      context.handle(
+        _hlcMeta,
+        hlc.isAcceptableOrUnknown(data['hlc']!, _hlcMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcMeta);
+    }
+    if (data.containsKey('hlc_by')) {
+      context.handle(
+        _hlcByMeta,
+        hlcBy.isAcceptableOrUnknown(data['hlc_by']!, _hlcByMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hlcByMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {code};
+  @override
+  CurrencyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CurrencyRow(
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      rate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rate'],
+      )!,
+      main: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}main'],
+      )!,
+      hlc: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hlc'],
+      )!,
+      hlcBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hlc_by'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+    );
+  }
+
+  @override
+  $CurrenciesTable createAlias(String alias) {
+    return $CurrenciesTable(attachedDatabase, alias);
+  }
+}
+
+class CurrencyRow extends DataClass implements Insertable<CurrencyRow> {
+  final String code;
+  final String rate;
+  final bool main;
+  final int hlc;
+  final String hlcBy;
+  final bool deleted;
+  const CurrencyRow({
+    required this.code,
+    required this.rate,
+    required this.main,
+    required this.hlc,
+    required this.hlcBy,
+    required this.deleted,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['code'] = Variable<String>(code);
+    map['rate'] = Variable<String>(rate);
+    map['main'] = Variable<bool>(main);
+    map['hlc'] = Variable<int>(hlc);
+    map['hlc_by'] = Variable<String>(hlcBy);
+    map['deleted'] = Variable<bool>(deleted);
+    return map;
+  }
+
+  CurrenciesCompanion toCompanion(bool nullToAbsent) {
+    return CurrenciesCompanion(
+      code: Value(code),
+      rate: Value(rate),
+      main: Value(main),
+      hlc: Value(hlc),
+      hlcBy: Value(hlcBy),
+      deleted: Value(deleted),
+    );
+  }
+
+  factory CurrencyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CurrencyRow(
+      code: serializer.fromJson<String>(json['code']),
+      rate: serializer.fromJson<String>(json['rate']),
+      main: serializer.fromJson<bool>(json['main']),
+      hlc: serializer.fromJson<int>(json['hlc']),
+      hlcBy: serializer.fromJson<String>(json['hlcBy']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'code': serializer.toJson<String>(code),
+      'rate': serializer.toJson<String>(rate),
+      'main': serializer.toJson<bool>(main),
+      'hlc': serializer.toJson<int>(hlc),
+      'hlcBy': serializer.toJson<String>(hlcBy),
+      'deleted': serializer.toJson<bool>(deleted),
+    };
+  }
+
+  CurrencyRow copyWith({
+    String? code,
+    String? rate,
+    bool? main,
+    int? hlc,
+    String? hlcBy,
+    bool? deleted,
+  }) => CurrencyRow(
+    code: code ?? this.code,
+    rate: rate ?? this.rate,
+    main: main ?? this.main,
+    hlc: hlc ?? this.hlc,
+    hlcBy: hlcBy ?? this.hlcBy,
+    deleted: deleted ?? this.deleted,
+  );
+  CurrencyRow copyWithCompanion(CurrenciesCompanion data) {
+    return CurrencyRow(
+      code: data.code.present ? data.code.value : this.code,
+      rate: data.rate.present ? data.rate.value : this.rate,
+      main: data.main.present ? data.main.value : this.main,
+      hlc: data.hlc.present ? data.hlc.value : this.hlc,
+      hlcBy: data.hlcBy.present ? data.hlcBy.value : this.hlcBy,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrencyRow(')
+          ..write('code: $code, ')
+          ..write('rate: $rate, ')
+          ..write('main: $main, ')
+          ..write('hlc: $hlc, ')
+          ..write('hlcBy: $hlcBy, ')
+          ..write('deleted: $deleted')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(code, rate, main, hlc, hlcBy, deleted);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CurrencyRow &&
+          other.code == this.code &&
+          other.rate == this.rate &&
+          other.main == this.main &&
+          other.hlc == this.hlc &&
+          other.hlcBy == this.hlcBy &&
+          other.deleted == this.deleted);
+}
+
+class CurrenciesCompanion extends UpdateCompanion<CurrencyRow> {
+  final Value<String> code;
+  final Value<String> rate;
+  final Value<bool> main;
+  final Value<int> hlc;
+  final Value<String> hlcBy;
+  final Value<bool> deleted;
+  final Value<int> rowid;
+  const CurrenciesCompanion({
+    this.code = const Value.absent(),
+    this.rate = const Value.absent(),
+    this.main = const Value.absent(),
+    this.hlc = const Value.absent(),
+    this.hlcBy = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CurrenciesCompanion.insert({
+    required String code,
+    required String rate,
+    required bool main,
+    required int hlc,
+    required String hlcBy,
+    required bool deleted,
+    this.rowid = const Value.absent(),
+  }) : code = Value(code),
+       rate = Value(rate),
+       main = Value(main),
+       hlc = Value(hlc),
+       hlcBy = Value(hlcBy),
+       deleted = Value(deleted);
+  static Insertable<CurrencyRow> custom({
+    Expression<String>? code,
+    Expression<String>? rate,
+    Expression<bool>? main,
+    Expression<int>? hlc,
+    Expression<String>? hlcBy,
+    Expression<bool>? deleted,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (code != null) 'code': code,
+      if (rate != null) 'rate': rate,
+      if (main != null) 'main': main,
+      if (hlc != null) 'hlc': hlc,
+      if (hlcBy != null) 'hlc_by': hlcBy,
+      if (deleted != null) 'deleted': deleted,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CurrenciesCompanion copyWith({
+    Value<String>? code,
+    Value<String>? rate,
+    Value<bool>? main,
+    Value<int>? hlc,
+    Value<String>? hlcBy,
+    Value<bool>? deleted,
+    Value<int>? rowid,
+  }) {
+    return CurrenciesCompanion(
+      code: code ?? this.code,
+      rate: rate ?? this.rate,
+      main: main ?? this.main,
+      hlc: hlc ?? this.hlc,
+      hlcBy: hlcBy ?? this.hlcBy,
+      deleted: deleted ?? this.deleted,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (rate.present) {
+      map['rate'] = Variable<String>(rate.value);
+    }
+    if (main.present) {
+      map['main'] = Variable<bool>(main.value);
+    }
+    if (hlc.present) {
+      map['hlc'] = Variable<int>(hlc.value);
+    }
+    if (hlcBy.present) {
+      map['hlc_by'] = Variable<String>(hlcBy.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CurrenciesCompanion(')
+          ..write('code: $code, ')
+          ..write('rate: $rate, ')
+          ..write('main: $main, ')
+          ..write('hlc: $hlc, ')
+          ..write('hlcBy: $hlcBy, ')
+          ..write('deleted: $deleted, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3061,6 +3464,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SyncCursorsTable syncCursors = $SyncCursorsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $CurrenciesTable currencies = $CurrenciesTable(this);
   late final Index txnDate = Index(
     'txn_date',
     'CREATE INDEX txn_date ON txn (date)',
@@ -3085,6 +3489,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     syncCursors,
     outbox,
     settings,
+    currencies,
     txnDate,
     txnAccount,
     txnName,
@@ -4710,6 +5115,232 @@ typedef $$SettingsTableProcessedTableManager =
       SettingRow,
       PrefetchHooks Function()
     >;
+typedef $$CurrenciesTableCreateCompanionBuilder = CurrenciesCompanion Function({
+  required String code,
+  required String rate,
+  required bool main,
+  required int hlc,
+  required String hlcBy,
+  required bool deleted,
+  Value<int> rowid,
+});
+typedef $$CurrenciesTableUpdateCompanionBuilder = CurrenciesCompanion Function({
+  Value<String> code,
+  Value<String> rate,
+  Value<bool> main,
+  Value<int> hlc,
+  Value<String> hlcBy,
+  Value<bool> deleted,
+  Value<int> rowid,
+});
+
+class $$CurrenciesTableFilterComposer
+    extends Composer<_$AppDatabase, $CurrenciesTable> {
+  $$CurrenciesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get main => $composableBuilder(
+    column: $table.main,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hlcBy => $composableBuilder(
+    column: $table.hlcBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CurrenciesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CurrenciesTable> {
+  $$CurrenciesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rate => $composableBuilder(
+    column: $table.rate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get main => $composableBuilder(
+    column: $table.main,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get hlc => $composableBuilder(
+    column: $table.hlc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hlcBy => $composableBuilder(
+    column: $table.hlcBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CurrenciesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CurrenciesTable> {
+  $$CurrenciesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get rate =>
+      $composableBuilder(column: $table.rate, builder: (column) => column);
+
+  GeneratedColumn<bool> get main =>
+      $composableBuilder(column: $table.main, builder: (column) => column);
+
+  GeneratedColumn<int> get hlc =>
+      $composableBuilder(column: $table.hlc, builder: (column) => column);
+
+  GeneratedColumn<String> get hlcBy =>
+      $composableBuilder(column: $table.hlcBy, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+}
+
+class $$CurrenciesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CurrenciesTable,
+          CurrencyRow,
+          $$CurrenciesTableFilterComposer,
+          $$CurrenciesTableOrderingComposer,
+          $$CurrenciesTableAnnotationComposer,
+          $$CurrenciesTableCreateCompanionBuilder,
+          $$CurrenciesTableUpdateCompanionBuilder,
+          (
+            CurrencyRow,
+            BaseReferences<_$AppDatabase, $CurrenciesTable, CurrencyRow>,
+          ),
+          CurrencyRow,
+          PrefetchHooks Function()
+        > {
+  $$CurrenciesTableTableManager(_$AppDatabase db, $CurrenciesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CurrenciesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CurrenciesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CurrenciesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> code = const Value.absent(),
+                Value<String> rate = const Value.absent(),
+                Value<bool> main = const Value.absent(),
+                Value<int> hlc = const Value.absent(),
+                Value<String> hlcBy = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CurrenciesCompanion(
+                code: code,
+                rate: rate,
+                main: main,
+                hlc: hlc,
+                hlcBy: hlcBy,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String code,
+                required String rate,
+                required bool main,
+                required int hlc,
+                required String hlcBy,
+                required bool deleted,
+                Value<int> rowid = const Value.absent(),
+              }) => CurrenciesCompanion.insert(
+                code: code,
+                rate: rate,
+                main: main,
+                hlc: hlc,
+                hlcBy: hlcBy,
+                deleted: deleted,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CurrenciesTable, CurrencyRow>(table),
+                  BaseReferences<_$AppDatabase, $CurrenciesTable, CurrencyRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CurrenciesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CurrenciesTable,
+      CurrencyRow,
+      $$CurrenciesTableFilterComposer,
+      $$CurrenciesTableOrderingComposer,
+      $$CurrenciesTableAnnotationComposer,
+      $$CurrenciesTableCreateCompanionBuilder,
+      $$CurrenciesTableUpdateCompanionBuilder,
+      (
+        CurrencyRow,
+        BaseReferences<_$AppDatabase, $CurrenciesTable, CurrencyRow>,
+      ),
+      CurrencyRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4727,4 +5358,6 @@ class $AppDatabaseManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$CurrenciesTableTableManager get currencies =>
+      $$CurrenciesTableTableManager(_db, _db.currencies);
 }
