@@ -2,6 +2,8 @@ import 'package:coinbree/data/account_repository.dart';
 import 'package:coinbree/data/txn_repository.dart';
 import 'package:coinbree/startup.dart';
 import 'package:coinbree/ui/entry/pickers.dart';
+import 'package:coinbree/ui/widgets/money_text.dart';
+import 'package:coinbree/ui/widgets/txn_tile.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,7 +85,7 @@ void main() {
     ) async {
       await threeCurrencies(tester);
       expect(find.text('₱1,565.00'), findsOneWidget);
-      expect(find.text('no rate'), findsNothing);
+      expect(find.textContaining('Not in the total'), findsNothing);
       expect(find.text('Add rates'), findsNothing);
       await closeApp(tester, s);
     });
@@ -93,10 +95,17 @@ void main() {
       (tester) async {
         await threeCurrencies(tester, eur: true);
         expect(find.text('₱1,565.00'), findsOneWidget);
-        final line = find.widgetWithText(ListTile, 'no rate');
-        expect(line, findsOneWidget);
+        // Inside the summary card, with its own amount.
+        final card = find.byType(Card);
         expect(
-          find.descendant(of: line, matching: find.text('€25.00')),
+          find.descendant(
+            of: card,
+            matching: find.textContaining('Not in the total'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: card, matching: find.text('€25.00')),
           findsOneWidget,
         );
         expect(find.text('Add rates'), findsOneWidget);
@@ -127,7 +136,7 @@ void main() {
         await account('Bank', 'PHP', 25000);
       });
       expect(find.text('₱350.00'), findsOneWidget);
-      expect(find.text('no rate'), findsNothing);
+      expect(find.textContaining('Not in the total'), findsNothing);
       expect(find.text('Add rates'), findsNothing);
       await closeApp(tester, s);
     });
@@ -182,6 +191,10 @@ void main() {
     await closeApp(tester, s);
   });
 
+  /// An amount in the This month section (its income and spending line).
+  Finder month(String amount) =>
+      find.descendant(of: find.byType(Wrap), matching: find.text(amount));
+
   testWidgets('this month shows income and spending per currency', (
     tester,
   ) async {
@@ -191,8 +204,8 @@ void main() {
       final last = DateTime.now();
       await entry(999, date: isoDate(DateTime(last.year, last.month, 0)));
     });
-    expect(find.text('Income ₱500.00'), findsOneWidget);
-    expect(find.text('Spending ₱200.00'), findsOneWidget);
+    expect(month('+₱500.00'), findsOneWidget);
+    expect(month('-₱200.00'), findsOneWidget);
     await closeApp(tester, s);
   });
 
@@ -208,8 +221,8 @@ void main() {
         date: todayIso(),
       );
     });
-    expect(find.text('Income ₱500.00'), findsOneWidget);
-    expect(find.text('Spending ₱200.00'), findsOneWidget);
+    expect(month('+₱500.00'), findsOneWidget);
+    expect(month('-₱200.00'), findsOneWidget);
     expect(find.text('Cash → Bank'), findsOneWidget);
     await closeApp(tester, s);
   });
@@ -250,8 +263,55 @@ void main() {
 
   testWidgets('the empty state', (tester) async {
     await open(tester);
-    expect(find.text('No transactions yet. Tap + to add one.'), findsOneWidget);
+    expect(find.text('No transactions yet'), findsOneWidget);
     expect(find.text('Nothing recorded this month'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('empty Latest offers to add a transaction', (tester) async {
+    await open(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Add a transaction'));
+    await settle(tester);
+    expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('total card names the main currency', (tester) async {
+    await open(tester);
+    expect(
+      find.descendant(
+        of: find.byType(Card),
+        matching: find.text('Total · PHP'),
+      ),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
+  testWidgets('month shows money in and out with tones', (tester) async {
+    await open(tester, () async {
+      await entry(50000, kind: TxnKind.income);
+      await entry(20000);
+    });
+    final tones = [
+      for (final m in tester.widgetList<MoneyText>(
+        find.descendant(
+          of: find.byType(Card),
+          matching: find.byType(MoneyText),
+        ),
+      ))
+        m.tone,
+    ];
+    expect(tones, containsAll([MoneyTone.income, MoneyTone.spending]));
+    expect(find.text('Money in'), findsOneWidget);
+    expect(find.text('Money out'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('accounts show their type icon', (tester) async {
+    await open(tester, () => account('Bank', 'PHP', 0));
+    expect(find.byIcon(Icons.account_balance_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.payments_outlined), findsOneWidget);
     await closeApp(tester, s);
   });
 
@@ -270,7 +330,75 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await settle(tester);
     expect(find.text('₱75.00'), findsNWidgets(2));
-    expect(find.text('-₱25.00'), findsOneWidget);
+    expect(
+      find.descendant(of: find.byType(TxnTile), matching: find.text('-₱25.00')),
+      findsOneWidget,
+    );
+    expect(month('-₱25.00'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  Finder inCard(Finder f) =>
+      find.descendant(of: find.byType(Card), matching: f);
+
+  /// The amount on the line that starts with [words].
+  Finder onLine(String words, String amount) => find.descendant(
+    of: find.ancestor(of: find.text(words), matching: find.byType(Wrap)).first,
+    matching: find.text(amount),
+  );
+
+  testWidgets('left this month', (tester) async {
+    await open(tester, () async {
+      await entry(50000, kind: TxnKind.income);
+      await entry(20000);
+    });
+    expect(inCard(find.text('Left this month')), findsOneWidget);
+    expect(onLine('Left this month', '₱300.00'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('overspending is flagged', (tester) async {
+    await open(tester, () async {
+      await entry(20000, kind: TxnKind.income);
+      await entry(50000);
+    });
+    final over = inCard(find.text('Over by'));
+    expect(over, findsOneWidget);
+    expect(onLine('Over by', '₱300.00'), findsOneWidget);
+    expect(inCard(find.byIcon(Icons.warning_amber_rounded)), findsOneWidget);
+    expect(
+      tester.widget<Text>(over).style?.color,
+      Theme.of(tester.element(over)).colorScheme.error,
+    );
+    await closeApp(tester, s);
+  });
+
+  testWidgets('each currency on its own', (tester) async {
+    await open(tester, () async {
+      final usd = await account('Dollars', 'USD', 0);
+      await entry(20000, kind: TxnKind.income);
+      await entry(50000);
+      await s.txns.addEntry(
+        kind: TxnKind.income,
+        amountMinor: 9000,
+        accountId: usd,
+        name: 'pay',
+        date: todayIso(),
+      );
+    });
+    expect(inCard(find.text('Over by')), findsOneWidget);
+    expect(inCard(find.text('Left this month')), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('breaking even is not overspending', (tester) async {
+    await open(tester, () async {
+      await entry(20000, kind: TxnKind.income);
+      await entry(20000);
+    });
+    expect(onLine('Left this month', '₱0.00'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
     await closeApp(tester, s);
   });
 }

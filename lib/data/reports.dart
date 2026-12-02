@@ -55,6 +55,16 @@ final class MonthBar {
   final int spendingMinor;
 }
 
+/// Income and spending of the months of [year] (YYYY) among [bars].
+({int income, int spending}) yearTotals(List<MonthBar> bars, String year) {
+  var income = 0, spending = 0;
+  for (final b in bars.where((b) => b.yearMonth.startsWith('$year-'))) {
+    income += b.incomeMinor;
+    spending += b.spendingMinor;
+  }
+  return (income: income, spending: spending);
+}
+
 /// The three fixed views of Insights. Every one is asked for one currency
 /// and counts only live rows whose account has that currency, so amounts of
 /// different currencies are never added together; transfers are left out.

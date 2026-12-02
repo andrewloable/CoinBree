@@ -150,15 +150,41 @@ class _ExportScreenState extends State<ExportScreen> {
         const SizedBox(height: 8),
         Text(about),
         const SizedBox(height: 8),
-        Text(
-          _warning,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        // A caution, not an error: in a tonal box with an info icon.
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSecondaryContainer,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _warning,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Builder(
-          builder: (b) => FilledButton(
-            onPressed: _busy ? null : () => _export(b, backup: backup),
-            child: Text(button),
+          builder: (b) => SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _busy ? null : () => _export(b, backup: backup),
+              child: Text(button),
+            ),
           ),
         ),
       ],

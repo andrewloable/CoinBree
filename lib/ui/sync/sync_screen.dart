@@ -108,6 +108,18 @@ class SyncScreen extends StatelessWidget {
     if (context.mounted) _openAddDevice(context);
   }
 
+  static Widget _hint(String text) => Builder(
+    builder: (context) => Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall!
+            .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = AppScope.of(context);
@@ -120,16 +132,48 @@ class SyncScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text('This device is not linked to any other.'),
+                Icon(
+                  Icons.devices_outlined,
+                  size: 48,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Use CoinBree on more than one device',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'This device is not linked to any other.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                for (final line in howSyncWorks)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2, right: 8),
+                          child: Icon(Icons.info_outline, size: 18),
+                        ),
+                        Expanded(child: Text(line)),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () => _addDevice(context),
                   child: const Text('Add a device'),
                 ),
-                TextButton(
+                _hint('Use this on the device that already has your records.'),
+                OutlinedButton(
                   onPressed: () => _linkDevice(context),
                   child: const Text('Link this device to another'),
                 ),
+                _hint('Use this on a new device.'),
               ],
             );
           }

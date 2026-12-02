@@ -1,8 +1,11 @@
 import 'package:coinbree/data/account_repository.dart';
+import 'package:coinbree/data/money.dart';
 import 'package:coinbree/data/txn_repository.dart';
 import 'package:coinbree/startup.dart';
 import 'package:coinbree/ui/entry/pickers.dart' show isoDate, todayIso;
+import 'package:coinbree/ui/insights/donut_chart.dart';
 import 'package:coinbree/ui/insights/insights_screen.dart';
+import 'package:coinbree/ui/widgets/money_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -69,8 +72,28 @@ void main() {
     ))
       (
         (t.title! as Text).data!,
-        (t.subtitle as Text?)?.data,
-        (t.trailing as Text?)?.data,
+        switch (t.subtitle) {
+          final Text x => x.data,
+          // An income and spending line: "Income +₱1.00 · Spending -₱2.00".
+          final Wrap w => [
+            for (final row in w.children)
+              tester
+                  .widgetList<Text>(
+                    find.descendant(
+                      of: find.byWidget(row),
+                      matching: find.byType(Text),
+                    ),
+                  )
+                  .map((x) => x.data)
+                  .join(),
+          ].join(' · '),
+          _ => null,
+        },
+        switch (t.trailing) {
+          final MoneyText m => formatAmount(m.minor, m.currency),
+          final Text x => x.data,
+          _ => null,
+        },
       ),
   ];
 
@@ -246,15 +269,16 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('Income and spending lists 12 months', (tester) async {
+  testWidgets('Income and spending starts at the first month with data, '
+      'showing at least three', (tester) async {
     await open(tester, () async {
       await spend(5000);
       await spend(9000, kind: TxnKind.income, name: 'Pay');
     });
     await tap(tester, find.text('Income and spending'));
     final r = rows(tester);
-    expect(r.length, 12);
-    expect(r.first.$2, 'Income ₱90.00 · Spending ₱50.00');
+    expect(r.length, 3, reason: 'only this month has data');
+    expect(r.first.$2, 'Income +₱90.00 · Spending -₱50.00');
     expect(
       find.widgetWithText(ChoiceChip, 'This month'),
       findsNothing,
@@ -282,13 +306,13 @@ void main() {
     await tap(tester, find.text('By name'));
     expect(rows(tester), [('Lunch', '1 transaction', '₱50.00')]);
     await tap(tester, find.text('Income and spending'));
-    expect(rows(tester).first.$2, 'Income ₱0.00 · Spending ₱50.00');
+    expect(rows(tester).first.$2, 'Income ₱0.00 · Spending -₱50.00');
     await close(tester);
   });
 
   testWidgets('the empty states', (tester) async {
     await open(tester);
-    expect(find.text('No transactions yet.'), findsOneWidget);
+    expect(find.text('No transactions yet'), findsOneWidget);
     await tester.runAsync(() => spend(9000, kind: TxnKind.income, name: 'Pay'));
     await settle(tester);
     expect(find.text('Nothing spent in this period.'), findsOneWidget);
@@ -319,6 +343,92 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+    await close(tester);
+  });
+
+  testWidgets('views are tabs', (tester) async {
+    await open(tester, () => spend(1000));
+    final tabs = tester.widget<TabBar>(find.byType(TabBar));
+    expect(tabs.tabs, hasLength(3));
+    expect(find.byType(SegmentedButton<Object>), findsNothing);
+    await tap(tester, find.text('By name'));
+    expect(rows(tester).map((r) => r.$1), contains('Lunch'));
+    await close(tester);
+  });
+
+  testWidgets('period chips sit in one row', (tester) async {
+    await open(tester, () => spend(1000));
+    final tops = {
+      for (final e in inInsights(find.byType(ChoiceChip)).evaluate())
+        tester.getTopLeft(find.byWidget(e.widget)).dy,
+    };
+    expect(tops, hasLength(1));
+    await close(tester);
+  });
+
+  testWidgets('list colours match the slices', (tester) async {
+    await open(tester, () async {
+      await spend(3000, category: await category('Food'));
+      await spend(1000);
+    });
+    final donut = tester.widget<DonutChart>(find.byType(DonutChart));
+    final dots = [
+      for (final t in tester.widgetList<ListTile>(
+        inInsights(find.byType(ListTile)),
+      ))
+        if (t.leading case final CircleAvatar a) a.backgroundColor,
+    ];
+    expect(dots, donut.colours);
+    await close(tester);
+  });
+
+  testWidgets('empty insights invites the first entry', (tester) async {
+    await open(tester);
+    expect(find.byType(TabBar), findsNothing);
+    expect(inInsights(find.byType(ChoiceChip)), findsNothing);
+    expect(find.text('No transactions yet'), findsOneWidget);
+    await tap(tester, find.widgetWithText(FilledButton, 'Add a transaction'));
+    expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('the donut keeps its size on a wide screen', (tester) async {
+    await open(tester, () => spend(1000));
+    tester.view.physicalSize = const Size(1200, 3000);
+    await settle(tester);
+    expect(
+      tester.getSize(find.byType(DonutChart)).width,
+      lessThanOrEqualTo(360),
+    );
+    await close(tester);
+  });
+
+  /// The amount on the line that starts with [words].
+  Finder onLine(String words, String amount) => find.descendant(
+    of: find.ancestor(of: find.text(words), matching: find.byType(Wrap)).first,
+    matching: find.text(amount),
+  );
+
+  testWidgets('the year shows what was saved', (tester) async {
+    await open(tester, () async {
+      await spend(50000);
+      await spend(90000, kind: TxnKind.income, name: 'Pay');
+    });
+    await tap(tester, find.text('Income and spending'));
+    expect(find.text('${todayIso().substring(0, 4)} so far'), findsOneWidget);
+    expect(onLine('Saved', '₱400.00'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    await close(tester);
+  });
+
+  testWidgets('the year shows overspending', (tester) async {
+    await open(tester, () async {
+      await spend(50000);
+      await spend(10000, kind: TxnKind.income, name: 'Pay');
+    });
+    await tap(tester, find.text('Income and spending'));
+    expect(onLine('Overspent', '₱400.00'), findsOneWidget);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
     await close(tester);
   });
 }

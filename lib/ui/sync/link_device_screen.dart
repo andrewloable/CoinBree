@@ -64,6 +64,23 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
       defaultTargetPlatform == TargetPlatform.android ||
       defaultTargetPlatform == TargetPlatform.iOS;
 
+  /// One way to link: a card that is tapped as a whole.
+  Widget _choice(
+    IconData icon,
+    String title,
+    String line,
+    VoidCallback onTap,
+  ) => Card.outlined(
+    margin: const EdgeInsets.only(bottom: 8),
+    child: ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(line),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    ),
+  );
+
   @override
   void dispose() {
     unawaited(_stopGuest());
@@ -290,19 +307,31 @@ class _LinkDeviceScreenState extends State<LinkDeviceScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (_view == _View.choose) ...[
-            const Text('Link to my other device'),
+            Text(
+              'Link to my other device',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            const Text('Choose whichever suits the device you have at hand.'),
             const SizedBox(height: 16),
             if (_canScan)
-              FilledButton(onPressed: _scan, child: const Text('Scan a code')),
-            const SizedBox(height: 8),
-            FilledButton.tonal(
-              onPressed: _showCode,
-              child: const Text('Show a code'),
+              _choice(
+                Icons.qr_code_scanner,
+                'Scan a code',
+                "Point this device's camera at the code on your other device.",
+                _scan,
+              ),
+            _choice(
+              Icons.qr_code_2,
+              'Show a code',
+              'Show a code here and scan it with your other device.',
+              _showCode,
             ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => setState(() => _view = _View.type),
-              child: const Text('Type the key'),
+            _choice(
+              Icons.keyboard_outlined,
+              'Type the key',
+              'Type the 28-character key shown on your other device.',
+              () => setState(() => _view = _View.type),
             ),
           ],
           if (_view == _View.show) _guestView(context),

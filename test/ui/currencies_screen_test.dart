@@ -171,4 +171,38 @@ void main() {
     expect(find.text('Change main currency'), findsNothing);
     await close(tester);
   });
+
+  testWidgets('the main currency is marked', (tester) async {
+    await open(tester);
+    expect(
+      find.descendant(
+        of: tile('PHP'),
+        matching: find.byIcon(Icons.star_outline),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: tile('PHP'), matching: find.text('Main currency')),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  testWidgets('currencies explain the total', (tester) async {
+    await open(tester);
+    expect(
+      find.textContaining('Your total is shown in your main currency'),
+      findsOneWidget,
+    );
+    await close(tester);
+  });
+
+  testWidgets('the rate field names the main currency', (tester) async {
+    await open(tester);
+    await tester.tap(tile('USD'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.decoration!.suffixText, 'PHP');
+    await close(tester);
+  });
 }

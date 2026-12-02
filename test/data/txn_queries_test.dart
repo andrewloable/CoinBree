@@ -279,4 +279,10 @@ void main() {
     );
     expect(const TxnFilter(search: 'a'), isNot(const TxnFilter(search: 'b')));
   });
+
+  test('a month summary knows what is left', () {
+    expect(const MonthSummary('PHP', 500, 200).netMinor, 300);
+    expect(const MonthSummary('PHP', 200, 500).netMinor, -300);
+    expect(const MonthSummary('PHP', 0, 0).netMinor, 0);
+  });
 }

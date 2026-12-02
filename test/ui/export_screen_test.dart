@@ -188,4 +188,16 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     await closeApp(tester, s);
   });
+
+  testWidgets('backup warnings are not errors', (tester) async {
+    await open(tester);
+    final error = Theme.of(tester.element(find.text(warning).first))
+        .colorScheme
+        .error;
+    for (final t in tester.widgetList<Text>(find.text(warning))) {
+      expect(t.style?.color, isNot(error));
+    }
+    expect(find.byIcon(Icons.info_outline), findsNWidgets(2));
+    await closeApp(tester, s);
+  });
 }

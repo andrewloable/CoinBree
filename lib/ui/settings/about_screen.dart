@@ -56,7 +56,35 @@ class AboutScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          const SelectableText(repositoryAddress, textAlign: TextAlign.center),
+          // Tall enough to press on to select, with a button that copies
+          // it. Nothing here opens it: the app contacts nothing.
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Flexible(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: const SelectableText(
+                    repositoryAddress,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Copy address',
+                icon: const Icon(Icons.copy),
+                onPressed: () async {
+                  await Clipboard.setData(
+                    const ClipboardData(text: repositoryAddress),
+                  );
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Address copied')),
+                  );
+                },
+              ),
+            ],
+          ),
         ],
       ),
     );

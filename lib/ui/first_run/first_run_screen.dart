@@ -141,7 +141,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     ),
     const SizedBox(height: 16),
     FilledButton(onPressed: _link, child: const Text('Yes, link this device')),
-    const SizedBox(height: 8),
+    _explain('Copy your records from a phone or computer that has CoinBree.'),
     FilledButton.tonal(
       onPressed: () => setState(() {
         _step = _Step.form;
@@ -149,22 +149,34 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
       }),
       child: const Text('No, this is my first'),
     ),
-    const SizedBox(height: 8),
+    _explain('Start with an empty book and one account.'),
     OutlinedButton(
       onPressed: _import,
       child: const Text('Import from PocketMoney'),
     ),
-    const SizedBox(height: 8),
+    _explain('Bring in your PocketMoney history.'),
     OutlinedButton(
       onPressed: _restore,
       child: const Text('Restore from a backup file'),
     ),
+    _explain('Use a CoinBree backup file you saved.'),
     if (_message != null)
       Padding(
         padding: const EdgeInsets.only(top: 16),
         child: Text(_message!, textAlign: TextAlign.center),
       ),
   ];
+
+  /// One line under a choice saying what it does.
+  Widget _explain(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.bodySmall!
+          .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
+  );
 
   List<Widget> _receiving() => [
     const Text('Receiving your data', textAlign: TextAlign.center),
@@ -218,20 +230,29 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
               if (_step == _Step.question) ..._question(),
               if (_step == _Step.receiving) ..._receiving(),
               if (_step == _Step.form) ...[
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: IconButton(
-                    tooltip: 'Back',
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () => setState(() => _step = _Step.question),
-                  ),
+                Row(
+                  children: [
+                    BackButton(
+                      onPressed: () => setState(() => _step = _Step.question),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        'Set up your first account',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _currency,
                   decoration: const InputDecoration(
                     labelText: 'Currency',
                     helperText:
                         'The three-letter code, such as PHP, USD or EUR.',
+                    helperMaxLines: 2,
+                    counterText: '',
                   ),
                   maxLength: 3,
                   textCapitalization: TextCapitalization.characters,
@@ -244,9 +265,10 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
                   onChanged: (_) => setState(() {}),
                 ),
                 const SizedBox(height: 16),
-                DropdownButton<AccountType>(
-                  value: _type,
+                DropdownButtonFormField<AccountType>(
+                  initialValue: _type,
                   isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Account type'),
                   items: [
                     for (final t in AccountType.values)
                       DropdownMenuItem(value: t, child: Text(typeLabel(t))),

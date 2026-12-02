@@ -126,11 +126,21 @@ void main() {
     await enter(tester);
     expect(nameText(tester), 'Groceries');
     expect(
-      inDialog(find.widgetWithText(OutlinedButton, 'Cash')),
+      inDialog(
+        find.descendant(
+          of: find.byKey(const Key('pick-account')),
+          matching: find.text('Cash'),
+        ),
+      ),
       findsOneWidget,
     );
     expect(
-      inDialog(find.widgetWithText(OutlinedButton, 'Groceries')),
+      inDialog(
+        find.descendant(
+          of: find.byKey(const Key('pick-category')),
+          matching: find.text('Groceries'),
+        ),
+      ),
       findsOneWidget,
     );
     expect(await newRows(tester), isEmpty);

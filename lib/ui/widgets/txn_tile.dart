@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/money.dart';
 import '../../data/txn_queries.dart';
+import 'money_text.dart';
 
 /// One transaction row, used by Home and Transactions.
 class TxnTile extends StatelessWidget {
@@ -15,18 +16,24 @@ class TxnTile extends StatelessWidget {
     final r = item.row;
     final faint = Theme.of(context).colorScheme.onSurfaceVariant;
     final String second;
-    final String amount;
+    final Widget amount;
     if (r.kind == 'transfer') {
       second = '${item.accountName} → ${item.toAccountName ?? ''}';
-      final left = formatAmount(r.amountMinor, item.currency);
       final to = item.toCurrency;
       amount = to != null && to != item.currency && r.toAmountMinor != null
-          ? '$left → ${formatAmount(r.toAmountMinor!, to)}'
-          : left;
+          ? Text(
+              '${formatAmount(r.amountMinor, item.currency)} → '
+              '${formatAmount(r.toAmountMinor!, to)}',
+              style: MoneyText.styleOf(context, MoneyTone.plain),
+            )
+          : MoneyText(r.amountMinor, item.currency);
     } else {
       second = '${item.categoryName ?? 'No category'} · ${item.accountName}';
-      final sign = r.kind == 'expense' ? '-' : '+';
-      amount = '$sign${formatAmount(r.amountMinor, item.currency)}';
+      amount = MoneyText(
+        r.amountMinor,
+        item.currency,
+        tone: r.kind == 'expense' ? MoneyTone.spending : MoneyTone.income,
+      );
     }
     return ListTile(
       onTap: onTap,
@@ -34,7 +41,7 @@ class TxnTile extends StatelessWidget {
           ? Text('No name', style: TextStyle(color: faint))
           : Text(r.name),
       subtitle: Text(second),
-      trailing: Text(amount),
+      trailing: amount,
     );
   }
 }

@@ -326,4 +326,15 @@ void main() {
   test('currencies lists the currencies in use', () async {
     expect(await reports.currencies(), ['PHP', 'USD']);
   });
+
+  test('yearTotals adds the months of one calendar year', () {
+    const bars = [
+      MonthBar('2025-12', 100, 50),
+      MonthBar('2026-01', 300, 100),
+      MonthBar('2026-02', 0, 250),
+    ];
+    expect(yearTotals(bars, '2026'), (income: 300, spending: 350));
+    expect(yearTotals(bars, '2025'), (income: 100, spending: 50));
+    expect(yearTotals(const [], '2026'), (income: 0, spending: 0));
+  });
 }

@@ -7,6 +7,7 @@ import 'data/account_repository.dart';
 import 'data/backup_reminder.dart';
 import 'data/backup_restore.dart';
 import 'data/app_database.dart';
+import 'data/category_fill.dart';
 import 'data/category_repository.dart';
 import 'data/currency_repository.dart';
 import 'data/database_opener.dart';
@@ -20,6 +21,7 @@ import 'data/txn_repository.dart';
 import 'importing/import_copy.dart';
 import 'importing/importer.dart';
 import 'security/attempt_limiter.dart';
+import 'security/demo_storage.dart';
 import 'security/backup_exclusion.dart';
 import 'security/device_auth.dart';
 import 'security/local_password.dart';
@@ -60,6 +62,7 @@ final class AppServices {
     reports = Reports(db);
     queries = TxnQueries(db);
     suggestions = NameSuggestions(db);
+    categoryFill = CategoryFill(db, txns);
     importer = Importer(db, store);
   }
 
@@ -74,6 +77,9 @@ final class AppServices {
   late final TxnRepository txns;
   late final TxnQueries queries;
   late final NameSuggestions suggestions;
+
+  /// Fills blank categories from names, after a preview.
+  late final CategoryFill categoryFill;
   late final Importer importer;
   final SyncKeyStore syncKeys;
   final DeviceRegistry devices;
@@ -233,6 +239,12 @@ Future<AppDatabase> _open({
 }) => openAppDatabase(secrets: secrets, folder: folder);
 
 /// The platform's secure storage, or on a Linux desktop without a working
-/// secret service a private file in [folder] (see chooseSecretStore).
-Future<SecretStoreChoice> chooseAppSecretStore(String folder) =>
-    chooseSecretStore(folder: folder, secure: appSecretStore());
+/// secret service a private file in [folder] (see chooseSecretStore). A
+/// [demo] run uses its own key names (lib/security/demo_storage.dart).
+Future<SecretStoreChoice> chooseAppSecretStore(
+  String folder, {
+  bool demo = false,
+}) => chooseSecretStore(
+  folder: folder,
+  secure: demo ? demoSecretStore(SecureSecretStore()) : appSecretStore(),
+);

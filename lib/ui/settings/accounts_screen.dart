@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/account_repository.dart';
-import '../../data/money.dart';
 import '../app_scope.dart';
 import '../first_run/first_run_screen.dart' show typeLabel;
 import 'account_form.dart';
+import '../widgets/account_type_icon.dart';
+import '../widgets/money_text.dart';
 
 /// Every account; archived ones under their own heading.
 class AccountsScreen extends StatelessWidget {
@@ -16,12 +17,27 @@ class AccountsScreen extends StatelessWidget {
         MaterialPageRoute<void>(builder: (_) => AccountForm(account: account)),
       );
 
-  Widget _row(BuildContext context, AccountView a) => ListTile(
-    title: Text(a.name),
-    subtitle: Text('${typeLabel(a.type)} · ${a.currency}'),
-    trailing: Text(formatAmount(a.balanceMinor, a.currency)),
-    onTap: () => _open(context, a),
-  );
+  Widget _row(BuildContext context, AccountView a) {
+    final faint = Theme.of(context).colorScheme.onSurfaceVariant;
+    return ListTile(
+      leading: CircleAvatar(child: Icon(accountTypeIcon(a.type))),
+      title: Text(
+        a.name,
+        style: a.shownArchived ? TextStyle(color: faint) : null,
+      ),
+      subtitle: Text(
+        a.shownArchived
+            ? '${typeLabel(a.type)} · ${a.currency} · Archived'
+            : '${typeLabel(a.type)} · ${a.currency}',
+      ),
+      trailing: MoneyText(
+        a.balanceMinor,
+        a.currency,
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
+      onTap: () => _open(context, a),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(

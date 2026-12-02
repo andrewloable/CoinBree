@@ -120,10 +120,40 @@ void main() {
     );
   });
 
-  test('a name with no category remembers none', () async {
-    await use('Tip', category: 'starter-food', date: '2026-11-01');
+  test('a name never categorised has none', () async {
+    await use('Tip', date: '2026-11-01');
     await use('Tip');
     expect((await s.top(today: today)).single.categoryId, isNull);
+  });
+
+  test('the usual category wins over a latest use without one', () async {
+    await use('Tip', category: 'starter-food', date: '2026-11-01');
+    await use('Tip');
+    expect((await s.top(today: today)).single.categoryId, 'starter-food');
+  });
+
+  test('the usual category wins over the latest', () async {
+    for (final d in ['2026-11-01', '2026-11-02', '2026-11-03']) {
+      await use('KCC', category: 'starter-groceries', date: d);
+    }
+    await use('KCC', category: 'starter-food', date: '2026-11-20');
+    await use('KCC', date: '2026-11-25');
+    expect((await s.top(today: today)).single.categoryId, 'starter-groceries');
+  });
+
+  test('a tie goes to the latest', () async {
+    await use('Snack', category: 'starter-food', date: '2026-11-01');
+    await use('Snack', category: 'starter-groceries', date: '2026-11-02');
+    expect((await s.top(today: today)).single.categoryId, 'starter-groceries');
+  });
+
+  test('a deleted category is never the usual one', () async {
+    final gone = await categories.create(name: 'Gone');
+    await use('Lotto', category: gone, date: '2026-11-01');
+    await use('Lotto', category: gone, date: '2026-11-02');
+    await use('Lotto', category: 'starter-other', date: '2026-11-03');
+    await categories.delete(gone);
+    expect((await s.top(today: today)).single.categoryId, 'starter-other');
   });
 
   test('transfers are not suggested', () async {

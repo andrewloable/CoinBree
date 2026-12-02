@@ -182,4 +182,25 @@ void main() {
       expect(p('9.995'), (1000, true));
     });
   });
+
+  group('groupTyped', () {
+    test('groups the digits before the separator', () {
+      for (final (typed, shown) in [
+        ('', ''),
+        ('0', '0'),
+        ('125000', '125,000'),
+        ('1234.5', '1,234.5'),
+        ('1234,5', '1,234.5'),
+        ('1234.', '1,234.'),
+        ('.5', '.5'),
+        ('1000000.25', '1,000,000.25'),
+      ]) {
+        expect(groupTyped(typed, locale: 'en_US'), shown, reason: typed);
+      }
+    });
+
+    test('uses the locale symbols', () {
+      expect(groupTyped('1234.5', locale: 'de_DE'), '1.234,5');
+    });
+  });
 }

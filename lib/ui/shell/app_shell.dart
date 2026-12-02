@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +35,9 @@ class _NewEntryIntent extends Intent {
 class _AppShellState extends State<AppShell> {
   var _index = 0;
   var _entryOpen = false;
+
+  /// Hidden while the user scrolls down a list, back when they scroll up.
+  var _addShown = true;
   final _keys = FocusNode(debugLabel: 'shell keys');
   late final LockController _lock;
 
@@ -72,7 +76,21 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  void _go(int i) => setState(() => _index = i);
+  void _go(int i) => setState(() {
+    _index = i;
+    _addShown = true;
+  });
+
+  bool _scrolled(UserScrollNotification n) {
+    final shown = switch (n.direction) {
+      ScrollDirection.reverse => false,
+      ScrollDirection.forward => true,
+      ScrollDirection.idle =>
+        n.metrics.pixels <= n.metrics.minScrollExtent ? true : _addShown,
+    };
+    if (shown != _addShown) setState(() => _addShown = shown);
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +118,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _layout(BuildContext context) {
-    final body = IndexedStack(
+    final stack = IndexedStack(
       index: _index,
       children: const [
         HomeScreen(),
@@ -109,11 +127,23 @@ class _AppShellState extends State<AppShell> {
         SettingsScreen(),
       ],
     );
-    final add = FloatingActionButton(
-      tooltip: 'Add',
-      onPressed: () => _newEntry(context),
-      child: const Icon(Icons.add),
+    final body = NotificationListener<UserScrollNotification>(
+      onNotification: _scrolled,
+      child: stack,
     );
+    // Only where transactions are listed: on Insights and Settings it
+    // covered content. Ctrl+N (Cmd+N) still opens the sheet anywhere.
+    final add = _index > 1
+        ? null
+        : AnimatedScale(
+            scale: _addShown ? 1 : 0,
+            duration: const Duration(milliseconds: 200),
+            child: FloatingActionButton(
+              tooltip: 'Add',
+              onPressed: () => _newEntry(context),
+              child: const Icon(Icons.add),
+            ),
+          );
     if (MediaQuery.sizeOf(context).width < railWidth) {
       return Scaffold(
         body: body,

@@ -94,6 +94,33 @@ final class EntryDraft extends ChangeNotifier {
   String? get categoryId => _categoryId;
   set categoryId(String? v) => _set(() => _categoryId = v);
 
+  /// Set once the person picks a category (No category included): a name
+  /// typed after that no longer changes it.
+  var _categoryChosen = false;
+
+  /// The person's own choice of category.
+  void chooseCategory(String? id) {
+    _categoryChosen = true;
+    categoryId = id;
+  }
+
+  /// The Name field changed. A name that is exactly one of [known] (ignoring
+  /// case) brings its usual category, unless the person chose one, this
+  /// edits a stored transaction, or it is a transfer.
+  void nameTyped(String text, List<NameSuggestion> known) {
+    _name = text;
+    final match = known
+        .where((k) => k.name.toLowerCase() == text.trim().toLowerCase())
+        .firstOrNull;
+    if (match != null &&
+        !_categoryChosen &&
+        editingId == null &&
+        _kind != TxnKind.transfer) {
+      _categoryId = match.categoryId;
+    }
+    notifyListeners();
+  }
+
   String _date;
   String get date => _date;
   set date(String v) => _set(() => _date = v);

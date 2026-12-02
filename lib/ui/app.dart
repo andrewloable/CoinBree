@@ -13,6 +13,14 @@ import 'shell/app_shell.dart';
 /// Primary brand colour. branding/README.md lists the full palette.
 const brandTeal = Color(0xFF0E9C9A);
 
+/// Money coming in: green, dark enough on the light surface and light enough
+/// on the dark one for 4.5:1 contrast. Spending stays the text colour: red
+/// means an error in this app.
+Color incomeColour(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF8BD6A0)
+    : const Color(0xFF1B6E3A);
+
 final lightTheme = ThemeData(colorSchemeSeed: brandTeal);
 final darkTheme = ThemeData(
   colorSchemeSeed: brandTeal,
@@ -35,6 +43,10 @@ class CoinBreeApp extends StatelessWidget {
       services: services,
       child: MaterialApp(
         title: 'CoinBree',
+        // Demo builds make the store screenshots: no debug banner on them.
+        debugShowCheckedModeBanner: !const bool.fromEnvironment(
+          'COINBREE_DEMO',
+        ),
         theme: lightTheme,
         darkTheme: darkTheme,
         themeMode: switch (snap.data) {

@@ -35,11 +35,18 @@ files() {
     done
 }
 
+# The same list without PNG images: their pixel data is compressed noise that
+# text patterns match by chance. Their metadata is checked on its own below,
+# and every picture is looked at by eye (docs/store/screenshots/CHECKED.md).
+text_files() {
+  files | tr '\0' '\n' | grep -v '\.png$' | tr '\n' '\0'
+}
+
 check() {
   local title="$1" pattern="$2"
   echo "== $title"
   local hits
-  hits=$(files | xargs -0 grep -lE -- "$pattern" 2>/dev/null)
+  hits=$(text_files | xargs -0 grep -lE -- "$pattern" 2>/dev/null)
   if [[ -n "$hits" ]]; then
     echo "$hits" | sed 's/^/  found: /'
     found=1
@@ -59,7 +66,7 @@ fi
 # A path that starts at the root; a relative import such as ../home/ is not one.
 check "Absolute paths of a computer" '(^|[^A-Za-z0-9._/-])/(Volumes|Users|home)/[A-Za-z0-9._-]+'
 echo "== Email addresses (other than noreply)"
-emails=$(files | xargs -0 grep -oHaE '[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,24}\b' 2>/dev/null |
+emails=$(text_files | xargs -0 grep -oHaE '[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,24}\b' 2>/dev/null |
   grep -viE ':noreply@|:[^:]*@[0-9]+x\.')
 if [[ -n "$emails" ]]; then
   echo "$emails" | sed 's/^/  found: /'
@@ -70,7 +77,7 @@ fi
 check "Private key material" \
   'BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY'
 echo "== Sync keys (seven groups of four Crockford characters)"
-keys=$(files | xargs -0 grep -ohE '\b[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){6}\b' 2>/dev/null |
+keys=$(text_files | xargs -0 grep -ohE '\b[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){6}\b' 2>/dev/null |
   sort -u | grep -vxF -f <(printf '%s\n' "${example_keys[@]}"))
 if [[ -n "$keys" ]]; then
   echo "$keys" | sed 's/^/  found: /'
@@ -80,6 +87,29 @@ else
 fi
 check "LAN addresses" \
   '\b(192\.168\.[0-9]{1,3}\.[0-9]{1,3}|10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\b'
+
+echo "== Image metadata (every PNG chunk but the pixels)"
+meta=$(files | tr '\0' '\n' | grep '\.png$' | python3 -c '
+import re, struct, sys
+pat = re.compile(rb"/(Volumes|Users|home)/|@[A-Za-z0-9-]+\.[A-Za-z]{2,}|192\.168\.")
+for f in sys.stdin.read().split():
+    d = open(f, "rb").read()
+    i = 8
+    while i + 8 <= len(d):
+        n = struct.unpack(">I", d[i:i + 4])[0]
+        kind, body = d[i + 4:i + 8], d[i + 8:i + 8 + n]
+        # EXIF can carry a location: never wanted. Other text (an image
+        # editor dates) only when it names a path, an address or a LAN.
+        if kind != b"IDAT" and (kind == b"eXIf" or pat.search(body)):
+            print(f + ": " + kind.decode("latin-1"))
+        i += 12 + n
+')
+if [[ -n "$meta" ]]; then
+  echo "$meta" | sed 's/^/  found: /'
+  found=1
+else
+  echo "  nothing found"
+fi
 
 echo "== Key and signing files"
 signing=$(files | tr '\0' '\n' |

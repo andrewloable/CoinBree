@@ -2,6 +2,8 @@ import 'package:coinbree/data/account_repository.dart';
 import 'package:coinbree/data/txn_repository.dart';
 import 'package:coinbree/startup.dart';
 import 'package:coinbree/ui/entry/pickers.dart';
+import 'package:coinbree/ui/widgets/money_text.dart';
+import 'package:coinbree/ui/settings/account_form.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -143,10 +145,10 @@ void main() {
   testWidgets('an account with transactions cannot be deleted', (tester) async {
     await open(tester, addTxn);
     await tap(tester, find.widgetWithText(ListTile, 'Cash'));
-    final del = tester.widget<OutlinedButton>(
-      find.widgetWithText(OutlinedButton, 'Delete'),
+    final del = tester.widget<ListTile>(
+      find.widgetWithText(ListTile, 'Delete'),
     );
-    expect(del.onPressed, isNull);
+    expect(del.enabled, isFalse);
     expect(
       find.text('This account has transactions. Archive it instead.'),
       findsOneWidget,
@@ -166,11 +168,11 @@ void main() {
       ),
     );
     await tap(tester, find.widgetWithText(ListTile, 'Spare'));
-    await tap(tester, find.widgetWithText(OutlinedButton, 'Delete'));
+    await tap(tester, find.widgetWithText(ListTile, 'Delete'));
     expect(find.text('Delete this account?'), findsOneWidget);
     await tap(tester, find.text('Cancel'));
     expect(await byName(tester, 'Spare'), isNotNull);
-    await tap(tester, find.widgetWithText(OutlinedButton, 'Delete'));
+    await tap(tester, find.widgetWithText(ListTile, 'Delete'));
     await tap(tester, find.widgetWithText(TextButton, 'Delete'));
     final names = (await tester.runAsync(() => s.accounts.watchAll().first))!
         .map((a) => a.name);
@@ -192,14 +194,14 @@ void main() {
       );
       expect(find.text('Archived'), findsNothing);
       await tap(tester, find.widgetWithText(ListTile, 'Old'));
-      await tap(tester, find.widgetWithText(OutlinedButton, 'Archive'));
+      await tap(tester, find.widgetWithText(ListTile, 'Archive'));
       expect(find.text('Archived'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Archived')).dy,
         lessThan(tester.getTopLeft(find.widgetWithText(ListTile, 'Old')).dy),
       );
       await tap(tester, find.widgetWithText(ListTile, 'Old'));
-      await tap(tester, find.widgetWithText(OutlinedButton, 'Unarchive'));
+      await tap(tester, find.widgetWithText(ListTile, 'Unarchive'));
       expect(find.text('Archived'), findsNothing);
       await closeApp(tester, s);
     },
@@ -218,6 +220,64 @@ void main() {
     expect(find.text('₱123.45'), findsOneWidget);
     expect(find.text(r'$7.00'), findsOneWidget);
     expect(find.text('Cash · PHP'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('accounts show type icons and balances', (tester) async {
+    await open(tester, () async {
+      await s.accounts.create(
+        name: 'Piggy',
+        type: AccountType.savings,
+        currency: 'PHP',
+        openingBalanceMinor: 1200,
+      );
+    });
+    expect(find.byIcon(Icons.savings_outlined), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Piggy'),
+        matching: find.byType(MoneyText),
+      ),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
+  testWidgets('the type field is labelled', (tester) async {
+    await open(tester);
+    await tap(tester, find.widgetWithText(ListTile, 'Cash'));
+    expect(find.text('Type'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('delete is red when it can be used', (tester) async {
+    await open(tester);
+    await tap(tester, find.widgetWithText(ListTile, 'Cash'));
+    final error = Theme.of(tester.element(find.byType(AccountForm)))
+        .colorScheme
+        .error;
+    final title = tester.widget<Text>(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Delete'),
+        matching: find.text('Delete'),
+      ),
+    );
+    expect(title.style?.color, error);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('a disabled delete says why', (tester) async {
+    await open(tester, addTxn);
+    await tap(tester, find.widgetWithText(ListTile, 'Cash'));
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Delete'),
+        matching: find.text(
+          'This account has transactions. Archive it instead.',
+        ),
+      ),
+      findsOneWidget,
+    );
     await closeApp(tester, s);
   });
 }

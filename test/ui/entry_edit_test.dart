@@ -55,7 +55,7 @@ void main() {
   ) async {
     await open(tester);
     await openGroceries(tester);
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Edit transaction'), findsOneWidget);
     expect(find.text('₱250.00'), findsWidgets);
     final sheet = find.byType(BottomSheet).last;
     expect(
@@ -65,14 +65,20 @@ void main() {
     expect(
       find.descendant(
         of: sheet,
-        matching: find.widgetWithText(OutlinedButton, 'Cash'),
+        matching: find.descendant(
+          of: find.byKey(const Key('pick-account')),
+          matching: find.text('Cash'),
+        ),
       ),
       findsOneWidget,
     );
     expect(
       find.descendant(
         of: sheet,
-        matching: find.widgetWithText(OutlinedButton, 'Today'),
+        matching: find.descendant(
+          of: find.byKey(const Key('pick-date')),
+          matching: find.text('Today'),
+        ),
       ),
       findsOneWidget,
     );
@@ -91,7 +97,7 @@ void main() {
     await open(tester);
     await tap(tester, find.byIcon(Icons.receipt_long_outlined));
     await tap(tester, find.widgetWithText(ListTile, 'Groceries').last);
-    expect(find.text('Edit'), findsOneWidget);
+    expect(find.text('Edit transaction'), findsOneWidget);
     await closeApp(tester, s);
   });
 
@@ -149,11 +155,17 @@ void main() {
     await tap(tester, homeTile('Swap'));
     final sheet = find.byType(BottomSheet).last;
     expect(
-      find.descendant(of: sheet, matching: find.text('From Cash')),
+      find.descendant(
+        of: find.byKey(const Key('pick-account')),
+        matching: find.text('From Cash'),
+      ),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: sheet, matching: find.text('To Dollars')),
+      find.descendant(
+        of: find.byKey(const Key('pick-to')),
+        matching: find.text('To Dollars'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -207,11 +219,30 @@ void main() {
     await closeApp(tester, s);
   });
 
+  testWidgets('delete is set apart and red', (tester) async {
+    await open(tester);
+    await openGroceries(tester);
+    final delete = find.widgetWithText(TextButton, 'Delete');
+    final text = tester.widget<Text>(
+      find.descendant(of: delete, matching: find.text('Delete')),
+    );
+    final colour =
+        text.style?.color ??
+        tester.widget<TextButton>(delete).style?.foregroundColor?.resolve({});
+    expect(colour, Theme.of(tester.element(delete)).colorScheme.error);
+    expect(
+      find.descendant(of: delete, matching: find.byIcon(Icons.delete_outline)),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
   testWidgets('a new entry has no Delete button', (tester) async {
     await open(tester);
     await tap(tester, find.byTooltip('Add'));
     expect(find.widgetWithText(TextButton, 'Delete'), findsNothing);
-    expect(find.text('Edit'), findsNothing);
+    expect(find.text('Edit transaction'), findsNothing);
+    expect(find.text('New transaction'), findsOneWidget);
     await closeApp(tester, s);
   });
 }

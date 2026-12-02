@@ -92,9 +92,21 @@ class _RestoreScreenState extends State<RestoreScreen> {
           style: Theme.of(context).textTheme.titleSmall,
         ),
         const SizedBox(height: 8),
-        Text('Accounts: ${s.accounts}'),
-        Text('Categories: ${s.categories}'),
-        Text('Transactions: ${s.transactions}'),
+        Card.outlined(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text('Accounts: ${s.accounts}'),
+                Text('Categories: ${s.categories}'),
+                Text('Transactions: ${s.transactions}'),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 16),
         if (s.willChange == 0)
           const Text('Everything in this backup is already here.')
@@ -109,9 +121,10 @@ class _RestoreScreenState extends State<RestoreScreen> {
         const SizedBox(height: 24),
         if (s.willChange > 0)
           FilledButton(onPressed: _restore, child: const Text('Restore')),
+        // With nothing to restore, leaving is not cancelling anything.
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(s.willChange > 0 ? 'Cancel' : 'Done'),
         ),
       ],
     );
@@ -137,6 +150,17 @@ class _RestoreScreenState extends State<RestoreScreen> {
       _Step.choose => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          for (final line in const [
+            'A backup file holds your accounts, categories and transactions.',
+            'Restoring adds what is missing and updates what is older. It '
+                'never replaces anything newer than the backup.',
+            'You will see what changes before anything is restored.',
+          ])
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(line),
+            ),
+          const SizedBox(height: 8),
           const Text(
             'Choose a CoinBree backup file. It usually ends in .json.',
           ),

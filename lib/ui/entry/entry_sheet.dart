@@ -5,10 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/account_repository.dart';
 import '../../data/app_database.dart';
 import '../../data/entry_draft.dart';
+import '../../data/money.dart';
 import '../../data/name_suggestions.dart';
 import '../../data/txn_repository.dart';
+import '../app.dart';
 import '../app_scope.dart';
+import '../settings/categories_screen.dart' show colourOf;
 import '../shell/app_shell.dart' show railWidth;
+import '../widgets/fit_segments.dart';
 import 'number_pad.dart';
 import 'pickers.dart';
 
@@ -45,6 +49,7 @@ Future<void> showEntrySheet(BuildContext context, {TxnRow? editing}) async {
           context: context,
           isScrollControlled: true,
           useSafeArea: true,
+          showDragHandle: true,
           builder: sheet,
         );
   if (result == null) return;
@@ -142,7 +147,10 @@ class _EntrySheetState extends State<EntrySheet> {
   Future<void> _refresh() async {
     final list = await AppScope.of(context).suggestions
         .top(filter: _name.text.trim(), limit: 8, today: todayIso());
-    if (mounted) setState(() => _suggestions = list);
+    if (!mounted) return;
+    setState(() => _suggestions = list);
+    // A name typed in full brings its usual category (EntryDraft.nameTyped).
+    if (_name.text.trim().isNotEmpty) draft.nameTyped(_name.text, list);
   }
 
   AccountView? _account(String? id) =>
@@ -152,6 +160,14 @@ class _EntrySheetState extends State<EntrySheet> {
       ? 'Today'
       : DateFormat.yMMMd().format(DateTime.parse(date));
 
+  /// The chosen category's colour, or null for No category.
+  Color? _categoryColour() {
+    final c = widget.categories
+        .where((c) => c.id == draft.categoryId)
+        .firstOrNull;
+    return c == null ? null : colourOf(c.colour);
+  }
+
   String _categoryLabel() =>
       widget.categories
           .where((c) => c.id == draft.categoryId)
@@ -159,12 +175,45 @@ class _EntrySheetState extends State<EntrySheet> {
           ?.name ??
       'No category';
 
+  /// One detail of the entry as a chip: [what] it sets (tooltip and
+  /// screen reader) and its [value].
+  Widget _detail({
+    required Key key,
+    required String what,
+    required Widget avatar,
+    required String value,
+    required VoidCallback onTap,
+  }) => Tooltip(
+    message: what,
+    child: Semantics(
+      label: '$what: $value',
+      button: true,
+      excludeSemantics: true,
+      // An input chip: it shows a value of the entry; the name
+      // suggestions above are action chips.
+      child: InputChip(
+        key: key,
+        avatar: avatar,
+        label: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis),
+        onPressed: onTap,
+      ),
+    ),
+  );
+
   Future<void> _save() async {
     setState(() => _saving = true);
     final s = AppScope.of(context);
     final id = await draft.save(s.txns, s.settings, widget.accounts);
     if (mounted) Navigator.pop<SheetResult>(context, (id: id, deleted: false));
   }
+
+  /// On a phone the pad types the amount, so naming gives the screen back to
+  /// it: the keyboard closes instead of keeping the focus.
+  bool get _phone => MediaQuery.sizeOf(context).width < railWidth;
+
+  /// Keeps typing in the Name field on a keyboard; closes the on-screen one.
+  void _keepOrClose() =>
+      _phone ? _nameFocus.unfocus() : _nameFocus.requestFocus();
 
   /// Enter in the Name field: accept the best match, or save when the name
   /// already is it or there is none.
@@ -175,13 +224,13 @@ class _EntrySheetState extends State<EntrySheet> {
         : _suggestions.firstOrNull;
     if (best != null && best.name != draft.name) {
       draft.applySuggestion(best);
-      _nameFocus.requestFocus();
+      _keepOrClose();
       return;
     }
     if (draft.problem(widget.accounts) == null && !_saving) {
       _save();
     } else {
-      _nameFocus.requestFocus();
+      _keepOrClose();
     }
   }
 
@@ -203,14 +252,17 @@ class _EntrySheetState extends State<EntrySheet> {
     required String? label,
     required bool active,
   }) {
-    final big = Theme.of(context).textTheme.displaySmall;
+    final big = Theme.of(context).textTheme.displaySmall!.copyWith(
+      color: draft.kind == TxnKind.income ? incomeColour(context) : null,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
     final accountId = second ? draft.toAccountId : draft.accountId;
     final text = second ? draft.toAmountText : draft.amountText;
     final symbol = _symbol(accountId);
     final key = second ? 'amount-to' : 'amount';
     final Widget value = narrow
         ? Text(
-            '$symbol${text.isEmpty ? '0' : text}',
+            '$symbol${text.isEmpty ? '0' : groupTyped(text)}',
             key: Key(key),
             style: big,
             textAlign: TextAlign.center,
@@ -271,38 +323,52 @@ class _EntrySheetState extends State<EntrySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (editing)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Edit',
-                  style: Theme.of(context).textTheme.titleLarge,
-                  textAlign: TextAlign.center,
-                ),
+            // A visible way out; swiping down and Back still work too.
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Close',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  Expanded(
+                    child: Text(
+                      editing ? 'Edit transaction' : 'New transaction',
+                      style: Theme.of(context).textTheme.titleLarge,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(width: 48),
+                ],
               ),
-            SegmentedButton<TxnKind>(
-              segments: [
-                const ButtonSegment(
-                  value: TxnKind.expense,
-                  label: Text('Expense'),
-                ),
-                const ButtonSegment(
-                  value: TxnKind.income,
-                  label: Text('Income'),
-                ),
-                ButtonSegment(
-                  value: TxnKind.transfer,
-                  label: const Text('Transfer'),
-                  enabled: usable >= 2,
-                  tooltip: usable >= 2
-                      ? null
-                      : 'Add a second account to make transfers',
-                ),
-              ],
-              selected: {draft.kind},
-              onSelectionChanged: (k) => draft.kind = k.single,
             ),
-            const SizedBox(height: 16),
+            FitSegments(
+              child: SegmentedButton<TxnKind>(
+                segments: [
+                  const ButtonSegment(
+                    value: TxnKind.expense,
+                    label: Text('Expense'),
+                  ),
+                  const ButtonSegment(
+                    value: TxnKind.income,
+                    label: Text('Income'),
+                  ),
+                  ButtonSegment(
+                    value: TxnKind.transfer,
+                    label: const Text('Transfer'),
+                    enabled: usable >= 2,
+                    tooltip: usable >= 2
+                        ? null
+                        : 'Add a second account to make transfers',
+                  ),
+                ],
+                selected: {draft.kind},
+                onSelectionChanged: (k) => draft.kind = k.single,
+              ),
+            ),
+            const SizedBox(height: 24),
             _amountView(
               narrow: narrow,
               second: false,
@@ -316,10 +382,12 @@ class _EntrySheetState extends State<EntrySheet> {
                 label: 'Arrived in ${to ?? ''}',
                 active: second,
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             TextField(
               controller: _name,
               focusNode: _nameFocus,
+              textInputAction: narrow ? TextInputAction.done : null,
+              onTapOutside: narrow ? (_) => _nameFocus.unfocus() : null,
               decoration: const InputDecoration(labelText: 'Name'),
               onChanged: (v) {
                 draft.name = v;
@@ -330,118 +398,151 @@ class _EntrySheetState extends State<EntrySheet> {
               onSubmitted: (_) => _enter(),
             ),
             const SizedBox(height: 8),
+            // At most six names, in one row that scrolls sideways.
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: 8,
+                children: [
+                  if (!transfer && !editing)
+                    for (final (i, sug) in _suggestions.take(6).indexed)
+                      ActionChip(
+                        label: Text(sug.name),
+                        // The first chip is what Enter will accept.
+                        backgroundColor: i == 0 && _nameFocus.hasFocus
+                            ? Theme.of(context).colorScheme.secondaryContainer
+                            : null,
+                        onPressed: () {
+                          draft.applySuggestion(sug);
+                          if (narrow) _nameFocus.unfocus();
+                        },
+                      ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            // Account, date and category in one row of chips; each says
+            // what it sets in its tooltip and to a screen reader.
             Wrap(
               spacing: 8,
-              runSpacing: 4,
+              runSpacing: 8,
               children: [
-                if (!transfer && !editing)
-                  for (final (i, sug) in _suggestions.indexed)
-                    ActionChip(
-                      label: Text(sug.name),
-                      // The first chip is what Enter will accept.
-                      backgroundColor: i == 0 && _nameFocus.hasFocus
-                          ? Theme.of(context).colorScheme.secondaryContainer
-                          : null,
-                      onPressed: () => draft.applySuggestion(sug),
-                    ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('pick-account'),
-                    onPressed: () async {
+                _detail(
+                  key: const Key('pick-account'),
+                  what: transfer ? 'From' : 'Account',
+                  avatar: const Icon(Icons.account_balance_wallet_outlined),
+                  value: transfer
+                      ? 'From ${_account(draft.accountId)?.name ?? ''}'
+                      : _account(draft.accountId)?.name ?? 'Account',
+                  onTap: () async {
+                    final id = await pickAccount(
+                      context,
+                      widget.accounts,
+                      draft.accountId,
+                    );
+                    if (id != null) draft.accountId = id;
+                  },
+                ),
+                if (transfer)
+                  _detail(
+                    key: const Key('pick-to'),
+                    what: 'To',
+                    avatar: const Icon(Icons.account_balance_wallet_outlined),
+                    value: to == null ? 'To' : 'To $to',
+                    onTap: () async {
                       final id = await pickAccount(
                         context,
-                        widget.accounts,
-                        draft.accountId,
+                        widget.accounts
+                            .where((a) => a.id != draft.accountId)
+                            .toList(),
+                        draft.toAccountId,
                       );
-                      if (id != null) draft.accountId = id;
+                      if (id != null) draft.toAccountId = id;
                     },
-                    child: Text(
-                      transfer
-                          ? 'From $from'
-                          : (_account(draft.accountId)?.name ?? 'Account'),
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ),
+                _detail(
+                  key: const Key('pick-date'),
+                  what: 'Date',
+                  avatar: const Icon(Icons.event_outlined),
+                  value: _dateLabel(draft.date),
+                  onTap: () async {
+                    final d = await pickDate(context, draft.date);
+                    if (d != null) draft.date = d;
+                  },
                 ),
-                if (transfer) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('pick-to'),
-                      onPressed: () async {
-                        final id = await pickAccount(
-                          context,
-                          widget.accounts
-                              .where((a) => a.id != draft.accountId)
-                              .toList(),
-                          draft.toAccountId,
-                        );
-                        if (id != null) draft.toAccountId = id;
-                      },
-                      child: Text(
-                        to == null ? 'To' : 'To $to',
-                        overflow: TextOverflow.ellipsis,
+                if (!transfer)
+                  _detail(
+                    key: const Key('pick-category'),
+                    what: 'Category',
+                    avatar: switch (_categoryColour()) {
+                      final colour? => CircleAvatar(
+                        radius: 6,
+                        backgroundColor: colour,
                       ),
-                    ),
-                  ),
-                ],
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton(
-                    key: const Key('pick-date'),
-                    onPressed: () async {
-                      final d = await pickDate(context, draft.date);
-                      if (d != null) draft.date = d;
+                      null => const Icon(Icons.sell_outlined),
                     },
-                    child: Text(_dateLabel(draft.date)),
+                    value: _categoryLabel(),
+                    onTap: () async {
+                      final c = await pickCategory(
+                        context,
+                        widget.categories,
+                        draft.categoryId,
+                      );
+                      if (c != null) draft.chooseCategory(c.id);
+                    },
                   ),
-                ),
-                if (!transfer) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton(
-                      key: const Key('pick-category'),
-                      onPressed: () async {
-                        final c = await pickCategory(
-                          context,
-                          widget.categories,
-                          draft.categoryId,
-                        );
-                        if (c != null) draft.categoryId = c.id;
-                      },
-                      child: Text(
-                        _categoryLabel(),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ),
-                ],
               ],
             ),
             const SizedBox(height: 16),
             if (problem != null && problem != 'Enter an amount')
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  problem,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                // What is still missing is a hint; two accounts the same is
+                // a real conflict and shows as an error.
+                child: Builder(
+                  builder: (context) {
+                    final scheme = Theme.of(context).colorScheme;
+                    final conflict = problem == 'Choose two different accounts';
+                    final colour = conflict
+                        ? scheme.error
+                        : scheme.onSurfaceVariant;
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          conflict ? Icons.error_outline : Icons.info_outline,
+                          size: 16,
+                          color: colour,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            problem,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall!
+                                .copyWith(color: colour),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             FilledButton(
               onPressed: problem == null && !_saving ? _save : null,
               child: Text(editing ? 'Save changes' : 'Save'),
             ),
-            if (editing)
-              TextButton(
+            if (editing) ...[
+              const SizedBox(height: 16),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.error,
+                ),
                 onPressed: _saving ? null : _delete,
-                child: const Text('Delete'),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Delete'),
               ),
+            ],
             if (narrow) ...[
               const SizedBox(height: 8),
               NumberPad(

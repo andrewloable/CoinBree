@@ -3,6 +3,7 @@ import 'package:coinbree/data/txn_repository.dart';
 import 'package:coinbree/startup.dart';
 import 'package:coinbree/ui/entry/pickers.dart';
 import 'package:coinbree/ui/transactions/transactions_screen.dart';
+import 'package:coinbree/ui/widgets/money_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,12 @@ void main() {
     });
     await tester.pumpWidget(testApp(s));
     await settle(tester);
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.receipt_long_outlined),
+      ),
+    );
     await settle(tester);
   }
 
@@ -96,6 +102,18 @@ void main() {
     expect(y(find.text('Yesterday')), lessThan(y(tile('yesterday row'))));
     expect(y(tile('yesterday row')), lessThan(y(find.text(older))));
     expect(y(find.text(older)), lessThan(y(tile('old row'))));
+    await closeApp(tester, s);
+  });
+
+  testWidgets('rows show amounts with MoneyText', (tester) async {
+    await open(tester, () async {
+      await entry('spent');
+    });
+    final money = tester.widget<MoneyText>(
+      find.descendant(of: tile('spent'), matching: find.byType(MoneyText)),
+    );
+    expect(money.tone, MoneyTone.spending);
+    expect(money.minor, 100);
     await closeApp(tester, s);
   });
 
@@ -221,6 +239,72 @@ void main() {
     await closeApp(tester, s);
   });
 
+  testWidgets('day header shows the net total', (tester) async {
+    await open(tester, () => entry('spent'));
+    final header = find
+        .ancestor(of: find.text('Today'), matching: find.byType(Row))
+        .first;
+    expect(
+      find.descendant(of: header, matching: find.text('-₱1.00')),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
+  testWidgets('a full day keeps its total when the page ends after it', (
+    tester,
+  ) async {
+    // 49 today and 2 yesterday: the first page of 50 holds only one of
+    // yesterday's. Today's total is shown; yesterday's waits (dayTotals,
+    // tested in test/data/day_totals_test.dart).
+    await open(tester, () async {
+      for (var i = 0; i < 49; i++) {
+        await entry('t$i');
+      }
+      await entry('y1', date: day(1));
+      await entry('y2', date: day(1));
+    });
+    Finder header(String label) =>
+        find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
+    expect(
+      find.descendant(of: header('Today'), matching: find.text('-₱49.00')),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
+  testWidgets('no match offers to clear', (tester) async {
+    await open(tester, () => entry('spent'));
+    await search(tester, 'zzz');
+    await tap(tester, find.widgetWithText(TextButton, 'Clear filters'));
+    expect(tile('spent'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('no transactions offers to add one', (tester) async {
+    await open(tester);
+    await tap(tester, find.widgetWithText(FilledButton, 'Add a transaction'));
+    expect(find.widgetWithText(FilledButton, 'Save'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('the filters start at the left edge, with icons', (tester) async {
+    await open(tester);
+    final field = tester.getRect(
+      find.widgetWithText(TextField, 'Search by name'),
+    );
+    final account = tester.getRect(find.widgetWithText(ActionChip, 'Account'));
+    expect(account.left, field.left);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ActionChip, 'Account'),
+        matching: find.byIcon(Icons.account_balance_wallet_outlined),
+      ),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
+
   testWidgets('Clear removes every filter and the search', (tester) async {
     await open(tester, () async {
       await entry('in cash');
@@ -229,10 +313,10 @@ void main() {
     await search(tester, 'bank');
     await tap(tester, find.widgetWithText(ActionChip, 'Account'));
     await tap(tester, find.widgetWithText(ListTile, 'Bank').last);
-    await tap(tester, find.widgetWithText(TextButton, 'Clear'));
+    await tap(tester, find.widgetWithText(ActionChip, 'Clear'));
     expect(tile('in cash'), findsOneWidget);
     expect(tile('in bank'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Clear'), findsNothing);
+    expect(find.widgetWithText(ActionChip, 'Clear'), findsNothing);
     expect(
       tester.widget<TextField>(find.byType(TextField).first).controller!.text,
       '',
@@ -253,9 +337,9 @@ void main() {
 
   testWidgets('the two empty states', (tester) async {
     await open(tester);
-    expect(find.text('No transactions yet. Tap + to add one.'), findsOneWidget);
+    expect(find.text('No transactions yet'), findsOneWidget);
     await search(tester, 'zzz');
-    expect(find.text('Nothing matches.'), findsOneWidget);
+    expect(find.text('Nothing matches'), findsOneWidget);
     await closeApp(tester, s);
   });
 

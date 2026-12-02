@@ -77,25 +77,28 @@ class LockSettingsScreen extends StatelessWidget {
                   ),
                 ),
               if (on) ...[
-                const ListTile(title: Text('Lock after')),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(
-                    spacing: 8,
-                    children: [
+                ListTile(
+                  leading: const Icon(Icons.timer_outlined),
+                  title: const Text('Lock after'),
+                  trailing: DropdownButton<int>(
+                    value: lock.timeoutSeconds,
+                    underline: const SizedBox.shrink(),
+                    items: [
                       for (final t in lockTimeouts)
-                        ChoiceChip(
-                          label: Text(_timeoutLabel(t)),
-                          selected: lock.timeoutSeconds == t,
-                          onSelected: (_) => lock.setTimeout(t),
+                        DropdownMenuItem(
+                          value: t,
+                          child: Text(_timeoutLabel(t)),
                         ),
                     ],
+                    onChanged: (t) {
+                      if (t != null) lock.setTimeout(t);
+                    },
                   ),
                 ),
               ],
               if (lock.mode == LockMode.password)
                 ListTile(
-                  leading: const Icon(Icons.password_outlined),
+                  leading: const Icon(Icons.key_outlined),
                   title: const Text('Change password'),
                   onTap: () => _changePassword(context),
                 ),

@@ -193,4 +193,21 @@ void main() {
     await tester.pump();
     expect(starts, 2);
   });
+
+  testWidgets('no camera offers the key next to the message', (tester) async {
+    await open(
+      tester,
+      source: () => Stream.error(CameraException('CameraAccessDenied', null)),
+    );
+    expect(find.byIcon(Icons.no_photography_outlined), findsOneWidget);
+    final message = tester.getRect(
+      find.textContaining('cannot use the camera'),
+    );
+    final button = tester.getRect(find.text('Enter the key instead'));
+    expect(button.top - message.bottom, lessThan(120));
+    expect(
+      find.widgetWithText(FilledButton, 'Enter the key instead'),
+      findsOneWidget,
+    );
+  });
 }

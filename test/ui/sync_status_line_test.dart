@@ -165,7 +165,7 @@ void main() {
       expect(find.text('Looking for your devices'), findsOneWidget);
       expect(
         tester.getTopLeft(find.text('Looking for your devices')).dy,
-        lessThan(tester.getTopLeft(find.text('Total')).dy),
+        lessThan(tester.getTopLeft(find.textContaining('Total ·')).dy),
       );
       await close(tester);
     });

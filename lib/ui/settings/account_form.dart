@@ -168,9 +168,10 @@ class _AccountFormState extends State<AccountForm> {
             decoration: const InputDecoration(labelText: 'Name'),
             onChanged: changed,
           ),
-          DropdownButton<AccountType>(
-            value: _type,
+          DropdownButtonFormField<AccountType>(
+            initialValue: _type,
             isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Type'),
             items: [
               for (final t in AccountType.values)
                 DropdownMenuItem(value: t, child: Text(typeLabel(t))),
@@ -183,6 +184,8 @@ class _AccountFormState extends State<AccountForm> {
             maxLength: 3,
             decoration: InputDecoration(
               labelText: 'Currency',
+              counterText: '',
+              helperMaxLines: 3,
               helperText: _used
                   ? 'The currency cannot change once the account has '
                         'transactions.'
@@ -215,29 +218,47 @@ class _AccountFormState extends State<AccountForm> {
             child: const Text('Save'),
           ),
           if (a != null) ...[
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: () => _correct(a),
-              child: const Text('Correct the balance'),
+            const SizedBox(height: 24),
+            Text('Manage', style: Theme.of(context).textTheme.titleSmall),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.tune),
+              title: const Text('Correct the balance'),
+              onTap: () => _correct(a),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: _archive,
-              child: Text(a.archived ? 'Unarchive' : 'Archive'),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton(
-              onPressed: _used ? null : _delete,
-              child: const Text('Delete'),
-            ),
-            if (_used)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: Text(
-                  'This account has transactions. Archive it instead.',
-                  textAlign: TextAlign.center,
-                ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(
+                a.archived ? Icons.unarchive_outlined : Icons.archive_outlined,
               ),
+              title: Text(a.archived ? 'Unarchive' : 'Archive'),
+              onTap: _archive,
+            ),
+            Builder(
+              builder: (context) {
+                // Red while it can be used; greyed, with the reason, when
+                // the account has transactions.
+                final error = Theme.of(context).colorScheme.error;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  enabled: !_used,
+                  leading: Icon(
+                    Icons.delete_outline,
+                    color: _used ? null : error,
+                  ),
+                  title: Text(
+                    'Delete',
+                    style: _used ? null : TextStyle(color: error),
+                  ),
+                  subtitle: _used
+                      ? const Text(
+                          'This account has transactions. Archive it instead.',
+                        )
+                      : null,
+                  onTap: _delete,
+                );
+              },
+            ),
           ],
         ],
       ),

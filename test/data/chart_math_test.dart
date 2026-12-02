@@ -73,4 +73,40 @@ void main() {
       expect(niceCeiling(v), want, reason: '$v');
     }
   });
+
+  group('firstMonthToShow', () {
+    test('starts at the first month with data, keeping at least three', () {
+      expect(firstMonthToShow([0, 0, 0, 0, 5, 6], [0, 0, 0, 0, 0, 7]), 3);
+      expect(
+        firstMonthToShow([
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          4,
+          5,
+          6,
+        ], List.filled(12, 0)),
+        9,
+      );
+    });
+
+    test('data in the first month shows every month', () {
+      expect(firstMonthToShow([1, 0, 0], [0, 0, 0]), 0);
+      expect(firstMonthToShow([0, 0, 0, 0], [2, 0, 0, 0]), 0);
+    });
+
+    test('no data shows every month', () {
+      expect(firstMonthToShow([0, 0, 0, 0], [0, 0, 0, 0]), 0);
+    });
+
+    test('spending alone counts', () {
+      expect(firstMonthToShow([0, 0, 0, 0, 0], [0, 0, 3, 0, 0]), 2);
+    });
+  });
 }

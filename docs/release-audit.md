@@ -16,6 +16,7 @@ commit could pick up), binary included, and every blob in the repository's histo
 | LAN addresses (192.168.x.x and four-part 10.x.x.x) | Nothing found |
 | Key and signing files (.jks, .keystore, .p12, .mobileprovision, .pem, key.properties) | Nothing found |
 | History: paths and key material in every blob | Nothing found |
+| Image metadata: an EXIF block, or a path, email or LAN address in any PNG chunk but the pixels (PNG pixel data is compressed, so the text checks above skip PNG files) | Nothing found (added 2 December 2026; the store screenshots were stripped of EXIF) |
 
 Wi-Fi network names have no pattern that can be searched for; they are covered by looking at
 every image (below) and by the rule that real data never enters the repository.
@@ -42,6 +43,7 @@ Branding artwork (`branding/`) and launcher icons (Android `mipmap-*`, iOS and m
 | ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage.png | Checked: a 1 × 1 transparent pixel (Flutter's template) |
 | ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@2x.png | Checked: a 1 × 1 transparent pixel |
 | ios/Runner/Assets.xcassets/LaunchImage.imageset/LaunchImage@3x.png | Checked: a 1 × 1 transparent pixel |
+| docs/store/screenshots/ (55 images) | Checked one by one: demo data only; listed in docs/store/screenshots/CHECKED.md |
 
-The store screenshots are made after this audit (coinbree-3g7.8); the script is run again before
-publishing.
+The store screenshots (coinbree-3g7.8, 2 December 2026) are in the table above; the script is
+run again before publishing.

@@ -25,25 +25,54 @@ class DonutChart extends StatelessWidget {
     child: AspectRatio(
       aspectRatio: 1,
       child: CustomPaint(
-        painter: _DonutPainter(
+        painter: DonutPainter(
           donutSegments(values),
           colours,
           centre,
           Theme.of(context).textTheme.titleMedium!
               .copyWith(color: Theme.of(context).colorScheme.onSurface),
+          MediaQuery.textScalerOf(context),
         ),
       ),
     ),
   );
 }
 
-class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.segments, this.colours, this.centre, this.style);
+@visibleForTesting
+class DonutPainter extends CustomPainter {
+  DonutPainter(
+    this.segments,
+    this.colours,
+    this.centre,
+    this.style,
+    this.textScaler,
+  );
 
   final List<Segment> segments;
   final List<Color> colours;
   final String centre;
   final TextStyle style;
+
+  /// The system text size: the total in the middle follows it.
+  final TextScaler textScaler;
+
+  /// The total laid out to fit inside [hole]: at full size if it fits, else
+  /// smaller, down to 0.6 times. It is never cut.
+  TextPainter centreText(double hole) {
+    for (var f = 1.0; ; f -= 0.1) {
+      final t = TextPainter(
+        text: TextSpan(
+          text: centre,
+          style: style.copyWith(fontSize: style.fontSize! * f),
+        ),
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+        textScaler: textScaler,
+      )..layout();
+      if (t.width <= hole || f <= 0.65) return t;
+      t.dispose();
+    }
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -66,18 +95,18 @@ class _DonutPainter extends CustomPainter {
           ..color = colours[i],
       );
     }
-    final text = TextPainter(
-      text: TextSpan(text: centre, style: style),
-      textDirection: TextDirection.ltr,
-      textAlign: TextAlign.center,
-    )..layout(maxWidth: rect.width - stroke);
+    final text = centreText(rect.width - stroke);
     text.paint(
       canvas,
       size.center(Offset.zero) - Offset(text.width / 2, text.height / 2),
     );
+    text.dispose();
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) =>
-      old.segments != segments || old.centre != centre || old.style != style;
+  bool shouldRepaint(DonutPainter old) =>
+      old.segments != segments ||
+      old.centre != centre ||
+      old.style != style ||
+      old.textScaler != textScaler;
 }

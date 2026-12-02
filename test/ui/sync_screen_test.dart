@@ -151,6 +151,18 @@ void main() {
             .value;
     expect(shown(), KeyPayload(stored).encode());
     expect(shown(), startsWith('coinbree:k1:'));
+    // The privacy warning sits in a box with a lock.
+    expect(
+      find.ancestor(
+        of: find.textContaining('Keep this code private'),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is Row &&
+              w.children.any((c) => c is Icon && c.icon == Icons.lock_outline),
+        ),
+      ),
+      findsOneWidget,
+    );
     await tester.pageBack();
     await settle(tester);
     await tester.tap(find.text('Add a device'));
@@ -417,5 +429,18 @@ void main() {
 
   test('secret names are as before', () {
     expect(syncKeyName, 'sync_key');
+  });
+
+  testWidgets('not linked explains sync and each button', (tester) async {
+    await services(tester);
+    await showSync(tester);
+    expect(find.text(howSyncWorks.first), findsOneWidget);
+    expect(find.text('Use CoinBree on more than one device'), findsOneWidget);
+    expect(
+      find.text('Use this on the device that already has your records.'),
+      findsOneWidget,
+    );
+    expect(find.text('Use this on a new device.'), findsOneWidget);
+    await close(tester);
   });
 }

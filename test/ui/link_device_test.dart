@@ -475,4 +475,17 @@ void main() {
     await settle(tester);
     await close(tester);
   });
+
+  testWidgets('link choices explain themselves', (tester) async {
+    await services(tester);
+    await open(tester);
+    for (final line in [
+      'Show a code here and scan it with your other device.',
+      'Type the 28-character key shown on your other device.',
+    ]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+    expect(find.byType(Card), findsNWidgets(3), reason: 'scan, show, type');
+    await close(tester);
+  });
 }

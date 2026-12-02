@@ -86,13 +86,23 @@ class CurrenciesScreen extends StatelessWidget {
           }
           return ListView(
             children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Text(
+                  'Your total is shown in your main currency. For each other '
+                  'currency, type how much one unit is worth in it.',
+                ),
+              ),
               for (final c in all)
                 c.isMain
                     ? ListTile(
+                        leading: const Icon(Icons.star_outline),
                         title: Text(c.code),
                         subtitle: const Text('Main currency'),
                       )
                     : ListTile(
+                        // Lines up with the main currency's code.
+                        leading: const SizedBox(width: 24),
                         title: Text(c.code),
                         subtitle: c.rate == null
                             ? Text('No rate', style: TextStyle(color: error))
@@ -149,14 +159,26 @@ class _RateDialogState extends State<_RateDialog> {
     final ok = parseRate(_text.text) != null;
     return AlertDialog(
       title: Text(widget.code),
-      content: TextField(
-        controller: _text,
-        autofocus: true,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(
-          labelText: 'How many ${widget.main} is 1 ${widget.code} worth?',
-        ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'How many ${widget.main} is 1 ${widget.code} worth?',
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _text,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              labelText: 'Rate',
+              suffixText: widget.main,
+            ),
+          ),
+        ],
       ),
       actions: [
         if (widget.rate != null)

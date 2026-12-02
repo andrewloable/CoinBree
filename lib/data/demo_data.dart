@@ -16,11 +16,19 @@ String _iso(DateTime d) =>
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
-/// Invented data for store screenshots, only on a database with no account:
+/// Invented data for store screenshots, only on a database with no account
+/// unless [evenWithAccounts] (the UI tour seeds beside its first-run account):
 /// three accounts, the starter categories and about 120 transactions over
 /// the 90 days before [today] (YYYY-MM-DD), the same every time (Random(42)).
-Future<void> seedDemoData(AppServices services, {required String today}) async {
-  if ((await services.accounts.watchAll().first).isNotEmpty) return;
+Future<void> seedDemoData(
+  AppServices services, {
+  required String today,
+  bool evenWithAccounts = false,
+}) async {
+  if (!evenWithAccounts &&
+      (await services.accounts.watchAll().first).isNotEmpty) {
+    return;
+  }
   final r = Random(42);
   final end = DateTime.utc(
     int.parse(today.substring(0, 4)),

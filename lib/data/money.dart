@@ -91,3 +91,19 @@ final _signed = RegExp(r'^([+-]?)(\d*)(?:\.(\d*))?$');
     rounded: extra.contains(RegExp('[1-9]')),
   );
 }
+
+/// What the user typed (digits and at most one . or ,) as it is shown while
+/// typing: the whole part grouped in threes, the typed separator shown as the
+/// locale's decimal sign, the digits after it unchanged.
+String groupTyped(String typed, {String? locale}) {
+  final symbols = NumberFormat.decimalPattern(locale).symbols;
+  final at = typed.indexOf(RegExp('[.,]'));
+  final whole = at < 0 ? typed : typed.substring(0, at);
+  final grouped = StringBuffer();
+  for (var i = 0; i < whole.length; i++) {
+    if (i > 0 && (whole.length - i) % 3 == 0) grouped.write(symbols.GROUP_SEP);
+    grouped.write(whole[i]);
+  }
+  if (at < 0) return grouped.toString();
+  return '$grouped${symbols.DECIMAL_SEP}${typed.substring(at + 1)}';
+}

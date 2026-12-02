@@ -145,6 +145,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.widgetWithText(FilledButton, 'Restore'), findsNothing);
+    // Nothing to do: the way out says so.
+    expect(find.text('Cancel'), findsNothing);
+    expect(find.text('Done'), findsOneWidget);
     await close(tester);
   });
 
@@ -248,5 +251,20 @@ void main() {
       );
       await close(tester);
     });
+  });
+
+  testWidgets('restore explains itself before a file is chosen', (
+    tester,
+  ) async {
+    await openScreen(tester);
+    expect(
+      find.textContaining('never replaces anything newer'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('You will see what changes before anything is restored.'),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
   });
 }

@@ -316,4 +316,57 @@ void main() {
       ..date = '2026-11-01';
     expect(n, 8);
   });
+
+  group('typing a known name fills its usual category', () {
+    const kcc = NameSuggestion(
+      name: 'KCC',
+      kind: TxnKind.expense,
+      categoryId: 'starter-groceries',
+    );
+
+    test('a typed name that matches fills the category', () {
+      final d = fresh()..nameTyped('kcc', const [kcc]);
+      expect(d.name, 'kcc');
+      expect(d.categoryId, 'starter-groceries');
+    });
+
+    test('a category the person chose is kept', () {
+      final d = fresh()
+        ..chooseCategory('starter-food')
+        ..nameTyped('KCC', const [kcc]);
+      expect(d.categoryId, 'starter-food');
+    });
+
+    test('choosing No category is a choice too', () {
+      final d = fresh()
+        ..chooseCategory(null)
+        ..nameTyped('KCC', const [kcc]);
+      expect(d.categoryId, isNull);
+    });
+
+    test('a name that only starts the same changes nothing', () {
+      final d = fresh()..nameTyped('KCCX', const [kcc]);
+      expect(d.categoryId, isNull);
+    });
+
+    test('editing a transaction does not change its category', () async {
+      final id = await txns.addEntry(
+        kind: TxnKind.expense,
+        amountMinor: 100,
+        accountId: cash,
+        name: 'Lunch',
+        date: today,
+      );
+      final d = EntryDraft.edit((await txns.byId(id))!, accounts: list)
+        ..nameTyped('KCC', const [kcc]);
+      expect(d.categoryId, isNull);
+    });
+
+    test('a transfer gets no category', () {
+      final d = fresh()
+        ..kind = TxnKind.transfer
+        ..nameTyped('KCC', const [kcc]);
+      expect(d.categoryId, isNull);
+    });
+  });
 }

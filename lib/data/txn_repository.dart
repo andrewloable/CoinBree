@@ -187,6 +187,25 @@ final class TxnRepository {
     ]);
   }
 
+  /// Sets the category of every transaction in [categoryById] in one local
+  /// write, so the changes sync together. Nothing else in the rows changes.
+  Future<void> setCategories(Map<String, String> categoryById) async {
+    if (categoryById.isEmpty) return;
+    final changes = <LocalChange>[];
+    for (final MapEntry(key: id, value: category) in categoryById.entries) {
+      final stored = await _stored(id);
+      changes.add(
+        LocalChange(
+          table: 'txn',
+          id: id,
+          row: {...stored.row, 'category_id': category},
+          deleted: stored.deleted,
+        ),
+      );
+    }
+    await store.writeLocal(changes);
+  }
+
   Future<void> _mark(String id, bool deleted) async {
     final row = (await _stored(id)).row;
     await store.writeLocal([

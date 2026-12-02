@@ -14,6 +14,7 @@ import 'currencies_screen.dart';
 import 'export_screen.dart';
 import 'import_screen.dart';
 import 'lock_settings_screen.dart';
+import '../widgets/fit_segments.dart';
 
 bool get _desktop => switch (defaultTargetPlatform) {
   TargetPlatform.macOS ||
@@ -27,7 +28,15 @@ class SettingsScreen extends StatelessWidget {
 
   static Widget _heading(BuildContext context, String text) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    // As wide as the words: the + button floats over the row's empty end.
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall!
+            .copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    ),
   );
 
   static void _push(BuildContext context, Widget page) =>
@@ -101,14 +110,19 @@ class SettingsScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: StreamBuilder(
               stream: s.settings.watchTheme(),
-              builder: (context, snap) => SegmentedButton<AppTheme>(
-                segments: const [
-                  ButtonSegment(value: AppTheme.system, label: Text('System')),
-                  ButtonSegment(value: AppTheme.light, label: Text('Light')),
-                  ButtonSegment(value: AppTheme.dark, label: Text('Dark')),
-                ],
-                selected: {snap.data ?? AppTheme.system},
-                onSelectionChanged: (t) => s.settings.setTheme(t.single),
+              builder: (context, snap) => FitSegments(
+                child: SegmentedButton<AppTheme>(
+                  segments: const [
+                    ButtonSegment(
+                      value: AppTheme.system,
+                      label: Text('System'),
+                    ),
+                    ButtonSegment(value: AppTheme.light, label: Text('Light')),
+                    ButtonSegment(value: AppTheme.dark, label: Text('Dark')),
+                  ],
+                  selected: {snap.data ?? AppTheme.system},
+                  onSelectionChanged: (t) => s.settings.setTheme(t.single),
+                ),
               ),
             ),
           ),

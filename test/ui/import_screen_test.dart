@@ -189,4 +189,18 @@ void main() {
     expect(find.text('Choose file'), findsOneWidget);
     await closeApp(tester, s);
   });
+
+  testWidgets('import explains itself', (tester) async {
+    await open(tester);
+    await pushImport(tester);
+    expect(
+      find.text('Running it again later adds only what is new.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Brings in your accounts, categories and transactions.'),
+      findsOneWidget,
+    );
+    await closeApp(tester, s);
+  });
 }

@@ -209,15 +209,39 @@ void main() {
     testWidgets('choosing 5 minutes stores 300', (tester) async {
       await start(tester);
       await openLockSettings(tester);
-      await tap(tester, find.widgetWithText(ChoiceChip, '5 minutes'));
+      await tap(tester, find.byType(DropdownButton<int>));
+      await tap(tester, find.text('5 minutes').last);
       expect(await setting(tester, 'lock_timeout'), '300');
       expect(s.lock.timeoutSeconds, 300);
       expect(
         tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '5 minutes'))
-            .selected,
-        isTrue,
+            .widget<DropdownButton<int>>(find.byType(DropdownButton<int>))
+            .value,
+        300,
       );
+      await close(tester);
+    });
+
+    testWidgets('change password has a key icon', (tester) async {
+      await start(tester, device: false, password: 'first-pass');
+      await openLockSettings(tester);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(ListTile, 'Change password'),
+          matching: find.byIcon(Icons.key_outlined),
+        ),
+        findsOneWidget,
+      );
+      await close(tester);
+    });
+
+    testWidgets('lock after offers exactly the timeouts', (tester) async {
+      await start(tester);
+      await openLockSettings(tester);
+      final menu = tester.widget<DropdownButton<int>>(
+        find.byType(DropdownButton<int>),
+      );
+      expect([for (final i in menu.items!) i.value], lockTimeouts);
       await close(tester);
     });
 

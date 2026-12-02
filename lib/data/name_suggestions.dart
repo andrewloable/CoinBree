@@ -17,14 +17,36 @@ final class NameSuggestion {
   /// Null when the remembered account is deleted or archived.
   final String? accountId;
 
-  /// Null when there was none, or it is deleted.
+  /// The category most used with this name; null when none was ever set or
+  /// every one used is deleted.
   final String? categoryId;
 }
 
-// Each name's latest live income or expense row, and how often the name was
-// used in the 90 days up to today. A query, not a table: nothing is stored.
-const _sql = '''
-WITH ranked AS (
+/// Each name's usual category: the live category used most often with the
+/// name on live income and expense rows (ties: the latest). A CTE named
+/// usual, shared with the category fill (category_fill.dart).
+const usualCategoryCte = '''
+usual AS (
+  SELECT name, category_id FROM (
+    SELECT t.name AS name, t.category_id AS category_id,
+      row_number() OVER (
+        PARTITION BY t.name
+        ORDER BY count(*) DESC, max(t.date) DESC, max(t.created_at) DESC
+      ) AS rn
+    FROM txn t JOIN category c ON c.id = t.category_id
+    WHERE t.deleted = 0 AND c.deleted = 0
+      AND t.kind IN ('expense', 'income') AND t.name <> ''
+    GROUP BY t.name, t.category_id
+  ) WHERE rn = 1
+)''';
+
+// Each name's latest live income or expense row, how often the name was
+// used in the 90 days up to today, and its usual category. A query, not a
+// table: nothing is stored.
+const _sql =
+    '''
+WITH $usualCategoryCte,
+ranked AS (
   SELECT name, kind, account_id, category_id, date,
     row_number() OVER (
       PARTITION BY name ORDER BY date DESC, created_at DESC, id DESC) AS rn,
@@ -35,10 +57,10 @@ WITH ranked AS (
 )
 SELECT r.name AS name, r.kind AS kind,
   CASE WHEN a.deleted = 0 AND a.archived = 0 THEN r.account_id END AS account_id,
-  CASE WHEN c.deleted = 0 THEN r.category_id END AS category_id
+  u.category_id AS category_id
 FROM ranked r
 LEFT JOIN account a ON a.id = r.account_id
-LEFT JOIN category c ON c.id = r.category_id
+LEFT JOIN usual u ON u.name = r.name
 WHERE r.rn = 1 AND (?3 = '' OR instr(lower(r.name), lower(?3)) > 0)
 ORDER BY
   CASE WHEN substr(lower(r.name), 1, length(?3)) = lower(?3) THEN 0 ELSE 1 END,

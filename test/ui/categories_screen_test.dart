@@ -158,6 +158,14 @@ void main() {
     );
     await tester.pageBack();
     await settle(tester);
+    // The + button is on Home and Transactions only.
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Home'),
+      ),
+    );
     await tap(tester, find.byTooltip('Add'));
     await tap(tester, find.byKey(const Key('pick-category')));
     final picker = find.byType(BottomSheet).last;
@@ -176,5 +184,81 @@ void main() {
       findsOneWidget,
     );
     await closeApp(tester, s);
+  });
+
+  testWidgets('categories show an edit cue and a larger dot', (tester) async {
+    await open(tester);
+    final row = find.widgetWithText(ListTile, 'Food');
+    expect(
+      find.descendant(of: row, matching: find.byIcon(Icons.chevron_right)),
+      findsOneWidget,
+    );
+    final dot = tester.widget<CircleAvatar>(
+      find.descendant(of: row, matching: find.byType(CircleAvatar)),
+    );
+    expect(dot.radius, 12);
+    await closeApp(tester, s);
+  });
+
+  group('fill in blank categories', () {
+    late List<String> blank;
+
+    Future<void> kcc() async {
+      Future<String> use({String? category}) => s.txns.addEntry(
+        kind: TxnKind.expense,
+        amountMinor: 100,
+        accountId: cash,
+        name: 'KCC',
+        categoryId: category,
+        date: '2026-11-20',
+      );
+      await use(category: 'starter-groceries');
+      blank = [await use(), await use()];
+    }
+
+    Future<List<String?>> blankCategories(WidgetTester tester) async => [
+      for (final id in blank)
+        (await tester.runAsync(() => s.txns.byId(id)))!.categoryId,
+    ];
+
+    testWidgets('it asks first, then fills', (tester) async {
+      await open(tester, kcc);
+      await tap(tester, find.byTooltip('Fill in blank categories'));
+      expect(find.textContaining('KCC'), findsOneWidget);
+      expect(find.text('Groceries · 2'), findsOneWidget);
+      await tap(tester, find.text('Cancel'));
+      expect(await blankCategories(tester), [null, null]);
+      await tap(tester, find.byTooltip('Fill in blank categories'));
+      await tap(tester, find.text('Fill 2'));
+      expect(await blankCategories(tester), [
+        'starter-groceries',
+        'starter-groceries',
+      ]);
+      expect(find.text('2 transactions filled'), findsOneWidget);
+      await closeApp(tester, s);
+    });
+
+    testWidgets('an unticked name is left alone', (tester) async {
+      await open(tester, kcc);
+      await tap(tester, find.byTooltip('Fill in blank categories'));
+      await tap(tester, find.byType(CheckboxListTile));
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Fill 0'))
+            .onPressed,
+        isNull,
+      );
+      await closeApp(tester, s);
+    });
+
+    testWidgets('with nothing to fill it says so', (tester) async {
+      await open(tester);
+      await tap(tester, find.byTooltip('Fill in blank categories'));
+      expect(
+        find.text('Every named transaction already has a category.'),
+        findsOneWidget,
+      );
+      await closeApp(tester, s);
+    });
   });
 }

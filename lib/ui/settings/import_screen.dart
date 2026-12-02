@@ -173,6 +173,16 @@ class _ImportScreenState extends State<ImportScreen> {
       _Step.choose => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Icon(
+            Icons.download_outlined,
+            size: 48,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(height: 12),
+          const Text('Brings in your accounts, categories and transactions.'),
+          const SizedBox(height: 4),
+          const Text('Running it again later adds only what is new.'),
+          const SizedBox(height: 16),
           const Text(
             'Choose your PocketMoney library file. It usually ends in .pmdb. '
             'CoinBree only reads it.',

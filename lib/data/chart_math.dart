@@ -46,3 +46,15 @@ int niceCeiling(int value) {
     }
   }
 }
+
+/// Where the income and spending chart starts: the first month with any
+/// income or spending, but never later than [keep] months from the end, so
+/// a short history is not squeezed into the last few slots of a year. No
+/// data at all starts at 0.
+int firstMonthToShow(List<int> income, List<int> spending, {int keep = 3}) {
+  final n = income.length;
+  for (var i = 0; i < n; i++) {
+    if (income[i] != 0 || spending[i] != 0) return min(i, max(0, n - keep));
+  }
+  return 0;
+}

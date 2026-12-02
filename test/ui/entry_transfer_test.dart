@@ -13,7 +13,11 @@ void main() {
   late AppServices s;
   late String cash, bank, dollars;
 
+  // The type switch scrolls sideways when its labels do not fit (the test
+  // font is much wider than a real one), so bring the target into view.
   Future<void> tap(WidgetTester tester, Finder f) async {
+    await tester.ensureVisible(f);
+    await tester.pumpAndSettle();
     await tester.tap(f);
     await settle(tester);
   }
@@ -104,7 +108,12 @@ void main() {
     await pad(tester, '100');
     await pickTo(tester, 'Bank');
     expect(find.byKey(const Key('amount-to')), findsNothing);
-    expect(find.text('From Cash'), findsOneWidget);
+    final from = find.byKey(const Key('pick-account'));
+
+    expect(
+      find.descendant(of: from, matching: find.text('From Cash')),
+      findsOneWidget,
+    );
     await save(tester);
     final r = (await rows(tester)).single;
     expect(
@@ -196,6 +205,34 @@ void main() {
     await settle(tester);
     expect(saveEnabled(tester), isFalse);
     expect(find.text('Choose two different accounts'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  Color? colourOf(WidgetTester tester, String text) =>
+      tester.widget<Text>(find.text(text)).style?.color;
+
+  testWidgets('transfer hint is not an error', (tester) async {
+    await open(tester);
+    await toTransfer(tester);
+    await pad(tester, '5');
+    final error = Theme.of(tester.element(find.byType(EntrySheet)))
+        .colorScheme
+        .error;
+    expect(find.text('Choose the account it goes to'), findsOneWidget);
+    expect(colourOf(tester, 'Choose the account it goes to'), isNot(error));
+    await closeApp(tester, s);
+  });
+
+  testWidgets('same account is an error', (tester) async {
+    await open(tester);
+    await toTransfer(tester);
+    await pad(tester, '5');
+    tester.widget<EntrySheet>(find.byType(EntrySheet)).draft.toAccountId = cash;
+    await settle(tester);
+    final error = Theme.of(tester.element(find.byType(EntrySheet)))
+        .colorScheme
+        .error;
+    expect(colourOf(tester, 'Choose two different accounts'), error);
     await closeApp(tester, s);
   });
 

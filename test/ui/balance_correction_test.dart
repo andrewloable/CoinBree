@@ -44,10 +44,7 @@ void main() {
   ))!;
 
   Future<void> enterActual(WidgetTester tester, String text) async {
-    await tap(
-      tester,
-      find.widgetWithText(OutlinedButton, 'Correct the balance'),
-    );
+    await tap(tester, find.widgetWithText(ListTile, 'Correct the balance'));
     expect(find.text('Recorded: ₱1,000.00'), findsOneWidget);
     await tester.enterText(
       find.widgetWithText(TextField, 'Actual balance'),
@@ -83,10 +80,7 @@ void main() {
 
   testWidgets('Save needs an amount; a minus sign is allowed', (tester) async {
     await open(tester);
-    await tap(
-      tester,
-      find.widgetWithText(OutlinedButton, 'Correct the balance'),
-    );
+    await tap(tester, find.widgetWithText(ListTile, 'Correct the balance'));
     FilledButton save() => tester.widget<FilledButton>(dialogSave);
     for (final (text, ok) in [
       ('', false),

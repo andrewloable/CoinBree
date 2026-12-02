@@ -162,7 +162,25 @@ class _QrScannerScreenState extends State<QrScannerScreen>
               Expanded(
                 child: _unavailable
                     ? Center(
-                        child: Text(_noCamera, textAlign: TextAlign.center),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.no_photography_outlined,
+                                size: 48,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(_noCamera, textAlign: TextAlign.center),
+                              const SizedBox(height: 16),
+                              FilledButton.tonal(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text('Enter the key instead'),
+                              ),
+                            ],
+                          ),
+                        ),
                       )
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(12),
@@ -182,11 +200,14 @@ class _QrScannerScreenState extends State<QrScannerScreen>
                     style: TextStyle(color: theme.colorScheme.error),
                   ),
                 ),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Enter the key instead'),
-              ),
+              // Without a camera the way out sits under the message.
+              if (!_unavailable) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('Enter the key instead'),
+                ),
+              ],
             ],
           ),
         ),

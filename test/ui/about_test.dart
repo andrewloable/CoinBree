@@ -1,6 +1,7 @@
 import 'package:coinbree/startup.dart';
 import 'package:coinbree/ui/settings/about_screen.dart';
 import 'package:coinbree/version.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,17 +60,44 @@ void main() {
     await open(tester);
     final about = find.byType(AboutScreen);
     Finder inAbout(Finder f) => find.descendant(of: about, matching: f);
-    // Open source licences and the back button (an IconButton is a
-    // ButtonStyleButton in Material 3), nothing else.
+    // Open source licences, the back button and Copy address (an
+    // IconButton is a ButtonStyleButton in Material 3), nothing else. Copy
+    // address puts the text on the clipboard; nothing opens it.
     expect(
       inAbout(find.byWidgetPredicate((w) => w is ButtonStyleButton)),
-      findsNWidgets(2),
+      findsNWidgets(3),
     );
     expect(inAbout(find.text('Open source licences')), findsOneWidget);
     expect(inAbout(find.byType(BackButton)), findsOneWidget);
-    // Only the two buttons themselves are tappable.
-    expect(inAbout(find.byType(InkWell)), findsNWidgets(2));
+    expect(inAbout(find.byTooltip('Copy address')), findsOneWidget);
+    // Only the three buttons themselves are tappable.
+    expect(inAbout(find.byType(InkWell)), findsNWidgets(3));
     expect(inAbout(find.byType(SelectableText)), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('about copies the address', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await open(tester);
+    await tester.tap(find.byTooltip('Copy address'));
+    await settle(tester);
+    expect(copied, repositoryAddress);
+    expect(find.text('Address copied'), findsOneWidget);
     await closeApp(tester, s);
   });
 }

@@ -63,6 +63,22 @@ void main() {
     expect(await txns(s), isEmpty);
   });
 
+  test('seeds beside an existing account when asked', () async {
+    final s = await testServices();
+    opened.add(s);
+    await s.categories.seedStarter();
+    await seedDemoData(s, today: today, evenWithAccounts: true);
+    expect((await s.accounts.watchAll().first).map((a) => a.name).toSet(), {
+      'Cash',
+      'Wallet',
+      'Everyday',
+      'Travel fund',
+    });
+    expect((await txns(s)).length, greaterThan(100));
+    final names = [for (final c in await s.categories.watchAll().first) c.name];
+    expect(names.toSet().length, names.length);
+  });
+
   test('every transaction is within the 90 days before today', () async {
     final s = await fresh();
     await seedDemoData(s, today: today);

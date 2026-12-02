@@ -61,6 +61,9 @@ final class MonthSummary {
   final String currency;
   final int incomeMinor;
   final int spendingMinor;
+
+  /// What is left: income minus spending; below zero when overspent.
+  int get netMinor => incomeMinor - spendingMinor;
 }
 
 /// Read only. Deleted rows are never listed, and nothing adds amounts of

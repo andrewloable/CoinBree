@@ -322,4 +322,48 @@ void main() {
     );
     await closeApp(tester, s);
   });
+
+  testWidgets('each choice is explained', (tester) async {
+    await open(tester, answer: false);
+    for (final line in [
+      'Copy your records from a phone or computer that has CoinBree.',
+      'Start with an empty book and one account.',
+      'Bring in your PocketMoney history.',
+      'Use a CoinBree backup file you saved.',
+    ]) {
+      expect(find.text(line), findsOneWidget, reason: line);
+    }
+    await closeApp(tester, s);
+  });
+
+  testWidgets('the form has a header with back', (tester) async {
+    await open(tester);
+    final header = find.ancestor(
+      of: find.text('Set up your first account'),
+      matching: find.byType(Row),
+    );
+    expect(
+      find.descendant(of: header, matching: find.byType(BackButton)),
+      findsOneWidget,
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes, link this device'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('the account type is labelled', (tester) async {
+    await open(tester);
+    expect(find.text('Account type'), findsOneWidget);
+    await closeApp(tester, s);
+  });
+
+  testWidgets('no counter on the currency', (tester) async {
+    await open(tester);
+    await tester.enterText(field('Currency'), 'PHP');
+    await tester.pumpAndSettle();
+    expect(find.text('0/3'), findsNothing);
+    expect(find.text('3/3'), findsNothing);
+    await closeApp(tester, s);
+  });
 }
