@@ -2,132 +2,153 @@
 
 # CoinBree
 
-**Money tracking that's a breeze.** No ads. No servers. Just your devices.
+**Money tracking that's a breeze.** No ads. No accounts. No servers. Just your devices.
 
-CoinBree is a personal finance tracker for iOS, Android, Windows, macOS and Linux. You write
-down what you spend and earn, and it shows where your money goes. Your data stays on your own
-devices and syncs directly between them, peer to peer.
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-0E9C9A.svg)](LICENSE)
+[![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter-02569B.svg)](https://flutter.dev)
+![Platforms: Android, iOS, iPadOS, macOS](https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20iPadOS%20%7C%20macOS-0B2F3A.svg)
+![Collects nothing](https://img.shields.io/badge/data%20collected-none-FFC233.svg)
 
-> **Status: plan locked, nothing built yet.** The project is scaffolded and branded, and the
-> plan for the first milestone is agreed. The app itself is still a placeholder screen.
-> Everything under "What it will do" is planned, not built. The first milestone, MVP 1, does one
-> job: record income and expenses and keep track of them on every device. It runs on Android,
-> iPhone, iPad and Mac. Windows and Linux follow in version 1.
+CoinBree is a free, open source personal finance tracker. You write down what you spend and
+earn, and it shows where your money goes. Your records are encrypted on your own devices and
+sync **directly between them, peer to peer**. There is no CoinBree cloud to sign up for, to
+trust, or to shut down.
 
-## Why
+<p align="center">
+  <img src="docs/store/screenshots/ios-phone/light-1-home.png" alt="Home: the total across accounts, this month's money in and out, and each account" width="24%">
+  <img src="docs/store/screenshots/ios-phone/light-2-entry.png" alt="The entry sheet: an amount, name chips, account, date and category" width="24%">
+  <img src="docs/store/screenshots/ios-phone/dark-4-insights.png" alt="Insights in the dark theme: spending by category as a donut chart" width="24%">
+  <img src="docs/store/screenshots/ios-phone/dark-3-transactions.png" alt="Transactions in the dark theme, grouped by day" width="24%">
+</p>
 
-Finance apps tend to grow until recording a coffee takes six fields. CoinBree goes the other
-way. It takes [PocketMoney](https://www.pocketmoney.com/) as its reference and keeps only what
-gets used every day: an amount and a name. That is the part CoinBree makes fast.
+<sub>Screenshots use invented demo data.</sub>
 
-## What it will do
+## Why CoinBree
 
-- **Record a transaction in a few taps.** Tap +, type the amount, tap a name, tap Save. The
-  name remembers its usual category and account, so there is nothing else to fill in, and you
-  see where it is going before it is saved.
-- **Categories when you want them.** A category is optional. Uncategorised spending is shown
-  honestly instead of being forced into a box. Once a name has a usual category, its older
-  uncategorised transactions get it the next time the app starts.
-- **Accounts and transfers.** Cash, bank, savings, cards. Balances are always calculated, never
-  typed in.
-- **More than one currency.** Each account has its own currency.
-- **Bring your history.** Import an existing PocketMoney library, transfers included.
-- **Sync without a server.** Your devices exchange changes directly. See below.
-- **Locked on every device.** Face ID, Touch ID, fingerprint or Windows Hello where the device
-  has them, and a local password where it does not. The password never leaves the device.
-- **Encrypted where it is stored.** The database and the sync logs are encrypted on each device,
-  and kept out of iCloud and Google backups.
-- **A desktop as home base.** Close the window and CoinBree stays in the tray or menu bar,
-  syncing, so your phones always have something to catch up with.
+Finance apps tend to grow until recording a coffee takes six fields, an account, and a
+subscription. CoinBree goes the other way. It keeps only what gets used every day, an amount
+and a name, and makes that part fast.
 
-Those make up the MVP. The public version 1 adds:
+- **Fast.** Tap +, type the amount, tap a name, Save. The name remembers its usual account and
+  category, so there is usually nothing else to fill in.
+- **Private by design.** No analytics, no telemetry, no update checks, no ads. CoinBree collects
+  nothing, because there is nowhere to send it.
+- **Yours.** Every linked device holds a full copy. Export a backup or CSV whenever you like.
+  The code is MIT licensed.
 
-- **Take it with you.** Export to a full backup file or to CSV.
-- **See where it goes.** Spending by category, spending by name, and income against spending by
-  month.
-- **One total across currencies.** You type in the rate; nothing is fetched from the internet.
+## Features
 
-What it leaves out on purpose: ads, subscriptions, sign-up, bank connections, investments,
-invoicing.
+**Recording**
+
+- Expenses, income and transfers between accounts, including between currencies.
+- Name chips ordered by how often and how recently you use them.
+- Categories are optional. A name's usual category is filled in as you type, and older
+  transactions left blank get it automatically the next time the app starts.
+- A built-in number pad, and a Close button whenever you change your mind.
+
+**Seeing where it goes**
+
+- Home shows the total across accounts, this month's money in and out, and what is left, or
+  "Over by" in red when spending passes income.
+- Insights: spending by category, spending by name, and income against spending by month, with
+  the year so far saved or overspent.
+- One combined total across currencies, using exchange rates you type in. Nothing is fetched
+  from the internet.
+
+**Keeping it safe**
+
+- An app lock with Face ID, Touch ID, fingerprint or your screen lock, or a local password
+  that never leaves the device.
+- The database and sync logs are encrypted on each device and kept out of iCloud and Google
+  backups.
+- Backup to a file you can restore anywhere, and CSV export.
+- Import an existing PocketMoney library, transfers included.
+
+**Made for everyone**
+
+- Light and dark themes.
+- Works at large system text sizes, with screen-reader labels and 48-point touch targets,
+  checked by automated audits on every screen.
 
 ## How sync works
 
 There is no CoinBree server and no account.
 
-1. The first time you add a device, the app creates a **sync key** that only your devices will
-   hold. There is nothing to switch on.
-2. Link another device by **scanning a QR code**. Either device can show the code and the other
-   scans it, so a desktop with no camera links as easily as a phone. With no camera at all, the
-   key can be typed instead: 28 characters.
+1. The first device creates a **sync key** that only your devices will hold.
+2. Link another device by **scanning a QR code**. Either device can show it, so a desktop with no
+   camera links as easily as a phone. Without a camera, type the 28-character key instead.
 3. Devices with the same key find each other and exchange changes directly, over an encrypted
-   connection.
+   connection. Each one first proves it holds the key, so nobody else can join in.
 
-Each device first proves it holds the key, so nobody else can join in. Everything works offline
-and catches up later.
+Everything works offline and catches up later. On a Mac, closing the window keeps CoinBree in
+the menu bar as a home base, so your phones always have something to sync with.
 
-Every linked device holds a full copy, so your other devices are your backup. The honest limits:
-two devices sync only while both have the app open and online at the same time, and the key by
-itself restores nothing if every device is lost. Sync is built on
+The honest limits: two devices sync only while both have the app open and online at the same
+time, and the key by itself restores nothing if every device is lost. Sync is built on
 [flutter_pear](https://pub.dev/packages/flutter_pear), a Flutter plugin for the Pear P2P stack.
 
 ## Platforms
 
-| Platform | Minimum | When | Distribution planned |
-|---|---|---|---|
-| Android | Android 10 | MVP 1 | Play Store, APK |
-| iOS, iPadOS | iOS 15 | MVP 1 | App Store |
-| macOS | macOS 12 | MVP 1 | Notarised download |
-| Windows | Windows 10, 64-bit | Version 1 | Installer |
-| Linux | Ubuntu 22.04 LTS or later, x86-64 | Version 1 | AppImage |
-
-## The plan
-
-| Document | What it covers |
-|---|---|
-| [Product plan](docs/01-product-plan.md) | What the app does, the entry flow, the screens, what is in and out of version 1 |
-| [Architecture](docs/02-architecture.md) | Stack, data model, how peer to peer sync works, security, platform requirements |
-| [Roadmap](docs/03-roadmap.md) | The MVP and version 1 phases with exit checks, decisions, risks |
-| [PocketMoney import](docs/04-pocketmoney-import.md) | The PocketMoney library format and how it is imported |
-
-## Brand
-
-<img src="branding/png/icon-rounded-256.png" alt="CoinBree app icon" width="128">
-
-**Coin** plus **breeze**: a breeze that curls around a coin and carries it along.
-
-![CoinBree logo](branding/png/logo.png)
-
-| Colour | Hex | Use |
+| Platform | Minimum | Status |
 |---|---|---|
-| Breeze Teal | `#0E9C9A` | Primary |
-| Bright Teal | `#3DDBC8` | Primary on dark backgrounds |
-| Deep Ink | `#0B2F3A` | Text, dark surfaces |
-| Coin Gold | `#FFC233` | The coin, small accents |
+| Android | Android 10 | Working, version 0.2 |
+| iPhone, iPad | iOS 15 | Working, version 0.2 |
+| macOS | macOS 12 | Working, version 0.2 |
+| Windows | Windows 10, 64-bit | Planned |
+| Linux | Ubuntu 22.04 LTS or later, x86-64 | Planned |
 
-The icon, logo variants and banners are in [branding/](branding/) as SVG and PNG. The
-[brand guide](branding/README.md) covers usage, voice and how to regenerate them.
+Store releases are planned. Until then, build it from source.
 
 ## Build and run
 
 Needs Flutter 3.50 or newer.
 
 ```sh
+git clone https://github.com/andrewloable/CoinBree.git
+cd CoinBree
 flutter pub get
-flutter run            # pick a device, or add -d macos / -d windows / -d linux
-flutter analyze
-flutter test
+flutter run            # pick a device, or add -d macos
 ```
 
-## Privacy
+Want to look around without your own data? Run a debug build with invented demo data, kept in
+its own storage:
 
-CoinBree collects nothing. There is no analytics, no telemetry, no update check and no server
-to send anything to. Your records are encrypted on each device, travel only between your own
-devices, and are excluded from iCloud and Google device backups.
-The full [privacy policy](docs/privacy-policy.md) says exactly what is stored, what is sent, and
-what the public network can see.
+```sh
+flutter run --dart-define=COINBREE_DEMO=true
+```
 
-If you work on this repository with your own finance files, keep them in `data/`. That folder is
-git-ignored, and real data must never be committed, used in tests or shown in screenshots.
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Open an
+[issue](https://github.com/andrewloable/CoinBree/issues) to discuss a change first.
+
+Before sending a pull request, run the same check the project uses for every change:
+
+```sh
+tool/check.sh          # analyzer, all tests, and 100% line coverage outside lib/ui
+```
+
+Code outside `lib/ui/` is written test first. Never use real financial data in code, tests or
+screenshots: keep your own files in `data/`, which is git-ignored.
+
+If CoinBree is useful to you, a star on GitHub helps other people find it.
+
+## Documentation
+
+| Document | What it covers |
+|---|---|
+| [Product plan](docs/01-product-plan.md) | What the app does, the entry flow, the screens |
+| [Architecture](docs/02-architecture.md) | Stack, data model, peer to peer sync, security |
+| [Roadmap](docs/03-roadmap.md) | The phases, decisions and risks |
+| [PocketMoney import](docs/04-pocketmoney-import.md) | The PocketMoney library format and how it is imported |
+| [Privacy policy](docs/privacy-policy.md) | What is stored, what is sent, and what the network can see |
+
+## Brand
+
+<img src="branding/png/icon-rounded-256.png" alt="CoinBree app icon" width="96">
+
+**Coin** plus **breeze**: a breeze that curls around a coin and carries it along. The icon, logo
+and banners are in [branding/](branding/), with a [brand guide](branding/README.md).
 
 ## Licence
 
