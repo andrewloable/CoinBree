@@ -144,6 +144,59 @@ void main() {
     await s.dispose();
   });
 
+  test('a start fills blank categories from names', () async {
+    var s = await start();
+    final cash = await s.accounts.create(
+      name: 'Cash',
+      type: AccountType.cash,
+      currency: 'PHP',
+    );
+    final groceries = await s.categories.create(name: 'Groceries');
+    Future<String> kcc(String? category) => s.txns.addEntry(
+      kind: TxnKind.expense,
+      amountMinor: 100,
+      accountId: cash,
+      name: 'KCC',
+      categoryId: category,
+      date: '2026-11-02',
+    );
+    await kcc(groceries);
+    final blank = await kcc(null);
+    await s.dispose();
+    s = await start();
+    expect((await s.txns.byId(blank))!.categoryId, groceries);
+    await s.dispose();
+  });
+
+  test('a failed category fill does not stop the start', () async {
+    var s = await start();
+    final cash = await s.accounts.create(
+      name: 'Cash',
+      type: AccountType.cash,
+      currency: 'PHP',
+    );
+    final groceries = await s.categories.create(name: 'Groceries');
+    for (final category in [groceries, null]) {
+      await s.txns.addEntry(
+        kind: TxnKind.expense,
+        amountMinor: 100,
+        accountId: cash,
+        name: 'KCC',
+        categoryId: category,
+        date: '2026-11-02',
+      );
+    }
+    for (final on in ['INSERT', 'UPDATE']) {
+      await s.db.customStatement(
+        "CREATE TRIGGER no_$on BEFORE $on ON txn BEGIN SELECT RAISE(ABORT, 'no'); END",
+      );
+    }
+    await s.dispose();
+    s = await start();
+    expect(await s.categoryFill.proposals(), hasLength(1));
+    await s.dispose();
+  });
+
   test('the clock starts above what is stored', () async {
     const far = 8000000000000000000;
     var s = await start();

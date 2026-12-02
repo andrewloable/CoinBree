@@ -26,7 +26,8 @@ gets used every day: an amount and a name. That is the part CoinBree makes fast.
   name remembers its usual category and account, so there is nothing else to fill in, and you
   see where it is going before it is saved.
 - **Categories when you want them.** A category is optional. Uncategorised spending is shown
-  honestly instead of being forced into a box.
+  honestly instead of being forced into a box. Once a name has a usual category, its older
+  uncategorised transactions get it the next time the app starts.
 - **Accounts and transfers.** Cash, bank, savings, cards. Balances are always calculated, never
   typed in.
 - **More than one currency.** Each account has its own currency.

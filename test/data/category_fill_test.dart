@@ -118,6 +118,29 @@ void main() {
     expect((await txns.byId(gone))!.deleted, isTrue);
   });
 
+  test('a row whose category was deleted is proposed and filled', () async {
+    final gone = await categories.create(name: 'Gone');
+    await use('KCC', category: 'starter-groceries');
+    await use('KCC', category: 'starter-groceries');
+    final orphan = await use('KCC', category: gone);
+    await categories.delete(gone);
+    final p = await fill.proposals();
+    expect(p.single.ids, [orphan]);
+    expect(await fill.apply(p), 1);
+    expect(await categoryOf(orphan), 'starter-groceries');
+  });
+
+  test('fillAll fills every proposal', () async {
+    await use('KCC', category: 'starter-groceries');
+    final a = await use('KCC');
+    await use('Lunch', category: 'starter-food');
+    final b = await use('Lunch');
+    expect(await fill.fillAll(), 2);
+    expect(await categoryOf(a), 'starter-groceries');
+    expect(await categoryOf(b), 'starter-food');
+    expect(await fill.proposals(), isEmpty);
+  });
+
   test('nothing to apply changes nothing', () async {
     expect(await fill.apply(const []), 0);
   });

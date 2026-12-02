@@ -130,7 +130,9 @@ The rules that make this work:
 - **Names are ordered by how often and how recently they are used.** Typing in the Name field
   filters the list.
 - **Category is optional.** If the name has no usual category, the transaction is saved with
-  none. "No category" is a normal value, shown as such in lists and reports.
+  none. "No category" is a normal value, shown as such in lists and reports. Each time the
+  app starts, a named transaction with no category (or a deleted one) gets the name's usual
+  category once the name has one; Categories can also do this on demand, after a preview.
 - **The date defaults to today.**
 - **Transfer** asks for the two accounts; a name is optional. If the accounts have different
   currencies, the sheet asks for both amounts: what left one account and what arrived in the

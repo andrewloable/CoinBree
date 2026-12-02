@@ -1,3 +1,3 @@
 /// The app's version. Keep it equal to the version line in pubspec.yaml
 /// (without the build number); test/version_test.dart checks this.
-const appVersion = '0.2.0';
+const appVersion = '0.2.1';

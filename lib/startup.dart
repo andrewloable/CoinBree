@@ -78,7 +78,8 @@ final class AppServices {
   late final TxnQueries queries;
   late final NameSuggestions suggestions;
 
-  /// Fills blank categories from names, after a preview.
+  /// Fills blank categories from names: at start, and from Categories
+  /// after a preview.
   late final CategoryFill categoryFill;
   late final Importer importer;
   final SyncKeyStore syncKeys;
@@ -214,7 +215,7 @@ Future<AppServices> startApp({
     // Never awaited: the first screen does not wait for the network, and a
     // device with no key starts nothing.
     unawaited(engine.start().catchError((Object _) {}));
-    return AppServices._(
+    final services = AppServices._(
       db,
       secrets,
       folder,
@@ -227,6 +228,10 @@ Future<AppServices> startApp({
       now,
       secretsInFile,
     );
+    // Old transactions with no category get their name's usual one. A
+    // convenience: if it fails, the app still starts.
+    await services.categoryFill.fillAll().catchError((Object _) => 0);
+    return services;
   } catch (_) {
     await db.close();
     rethrow;
